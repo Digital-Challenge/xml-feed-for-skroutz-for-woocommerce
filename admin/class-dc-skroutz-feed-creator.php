@@ -575,6 +575,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 					foreach ( $variations_groups as $variations_group ) {
 
+						$group_lowest_price = 0.0;
+
 						$this->entry_group_outlet = $this->entry_fields->group_outlet( $entry_parent_values['outlet'], $variations_group['group_variations'] );
 
 						// gather variable (parent) product data
@@ -584,8 +586,13 @@ class Dicha_Skroutz_Feed_Creator {
 								'name' => $variations_group['group_name']
 							],
 							$parent_level_data,
-							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count ),
+							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count, $group_lowest_price ),
 						);
+
+						// a colour group (with or without sizes) has its own price: the free shipping threshold applies to the lowest price of its variations, as for a simple product
+						if ( ! $has_size_variations || $groups_count > 1 ) {
+							$node_data['shipping_costs'] = $this->data_helper->skroutz_get_shipping( $product, $group_lowest_price );
+						}
 
 						$node_data += $optional_nodes;
 						$node_data += $this->entry_fields->for_group( $entry_parent_values, $this->entry_group_outlet );
@@ -973,10 +980,11 @@ class Dicha_Skroutz_Feed_Creator {
 	 * @param bool                   $has_size_variations True if parent product has "size" variation attributes
 	 * @param array                  $groups_skus_list    A list with unique group SKUs
 	 * @param int                    $groups_count        The total number of variation groups
+	 * @param float                  $lowest_price        Output: the lowest get_price() of the variations that stay in the feed
 	 *
 	 * @return array
 	 */
-	private function get_variations_group_data( WC_Product_Variable $parent_product, array $group_variations, bool $has_size_variations, array &$groups_skus_list, int $groups_count ): array {
+	private function get_variations_group_data( WC_Product_Variable $parent_product, array $group_variations, bool $has_size_variations, array &$groups_skus_list, int $groups_count, float &$lowest_price = 0.0 ): array {
 
 		// Protect against product data error - All groups with no size vars, should have exactly 1 group variation
 		// Usually with variations not showing in product page because their variations attributes were removed
@@ -1022,6 +1030,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// if variations have "skroutz price" (triggers parent price recalculation in the end)
 		$variations_have_skroutz_price = false;
+		$kept_prices                   = [];
 
 		foreach ( $group_variations as $variation ) {
 
@@ -1086,6 +1095,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 			// Add variation quantity to group quantity
 			$group_quantity += $variation_quantity;
+
+			$kept_prices[] = (float) $variation->get_price();
 
 
 			if ( empty( $group_sku ) ) {
@@ -1181,6 +1192,8 @@ class Dicha_Skroutz_Feed_Creator {
 		}
 
 
+		$lowest_price = empty( $kept_prices ) ? 0.0 : min( $kept_prices );
+
 		// if group sku empty, then all variations have no sku in their own tab, so get from parent
 		if ( empty( $group_sku ) ) {
 			$group_sku = $this->data_helper->skroutz_get_mpn( $parent_product );
@@ -1252,8 +1265,9 @@ class Dicha_Skroutz_Feed_Creator {
 			if ( ! empty( $variation_nodes ) ) {
 				$variable_group_data['variations'] = $variation_nodes;
 
-				// also recalculate group price if variations have "skroutz price"
-				if ( $variations_have_skroutz_price ) {
+				// also recalculate group price if variations have "skroutz price", or if the parent has
+				// several groups (each group shows the lowest price of its own variations)
+				if ( $variations_have_skroutz_price || $groups_count > 1 ) {
 					$variable_group_data['price_with_vat'] = min( array_column( $variation_nodes, 'price_with_vat' ) );
 				}
 			}
@@ -1583,42 +1597,21 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function saveXML(): void {
 
-		require_once 'mod_simplexml.php';
-
 		echo "#========================================================================#\n";
 		echo "-> Saving Products XML...\n";
 
-		$data_for_export = [];
+		$created_at = '';
 
 		try {
-			$dt = new DateTime( 'now', new DateTimeZone( 'Europe/Athens' ) );
-			$data_for_export['created_at'] = $dt->format( 'Y-m-d H:i:s' );
+			$dt         = new DateTime( 'now', new DateTimeZone( 'Europe/Athens' ) );
+			$created_at = $dt->format( 'Y-m-d H:i:s' );
 		}
 		catch ( Exception $e ) {}
 
-		$data_for_export['products'] = $this->products_for_export;
-
-		$this->decide_nodes_for_cdata();
-
-		// creating object of SimpleXMLElement
-		$xml_data = new Dicha_SimpleXMLElement_Extension( '<?xml version="1.0" encoding="UTF-8"?><mywebstore></mywebstore>' );
-
-		// function call to convert array to xml
-		$this->xmlProcess( $data_for_export, $xml_data );
-
-		$dom                     = new DOMDocument( '1.0' );
-		$dom->preserveWhiteSpace = false;
-		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
-		$xml_string = $xml_data->asXML();
-		unset( $xml_data );
-		$previous_errors = libxml_use_internal_errors( true );
-		$loaded          = $dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
-		libxml_clear_errors();
-		libxml_use_internal_errors( $previous_errors );
-		unset( $xml_string );
+		$xml_datas = $this->build_xml( $this->products_for_export, $created_at );
 
 		// keep the previous feed when the new one is not valid XML
-		if ( ! $loaded ) {
+		if ( null === $xml_datas ) {
 			$this->xml_creation_errors[] = 'The feed is not valid XML, the previous file is kept';
 			return;
 		}
@@ -1649,9 +1642,6 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$feed_filename = Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) . '.xml';
 		$filename_with_path = $xml_location_path . $feed_filename;
-
-		// save XML
-		$xml_datas = $dom->saveXML();
 
 		// write to temporary files and rename them over the final ones when complete, so nobody downloads a half-written feed
 		$tmp_suffix   = '.' . wp_generate_password( 8, false ) . '.tmp';
@@ -1707,6 +1697,51 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// save last successful run time in UTC timestamp
 		update_option( 'dicha_skroutz_feed_last_run', current_time( 'timestamp', true ), false );
+	}
+
+
+	/**
+	 * Builds the whole feed document from the product nodes. Writes no file, option or log.
+	 *
+	 * @param array  $nodes      The product nodes (the `nodes` of preview_products()).
+	 * @param string $created_at The created_at time (Y-m-d H:i:s, Europe/Athens), empty for no created_at node.
+	 *
+	 * @return string|null The XML document, or null when it is not well-formed.
+	 */
+	public function build_xml( array $nodes, string $created_at = '' ): ?string {
+
+		require_once 'mod_simplexml.php';
+
+		$this->decide_nodes_for_cdata();
+
+		// creating object of SimpleXMLElement
+		$xml_data = new Dicha_SimpleXMLElement_Extension( '<?xml version="1.0" encoding="UTF-8"?><mywebstore></mywebstore>' );
+
+		// function call to convert array to xml
+		if ( '' !== $created_at ) {
+			$this->xmlProcess( [ 'created_at' => $created_at ], $xml_data );
+		}
+
+		$this->xmlProcess( [ 'products' => $nodes ], $xml_data );
+
+		$dom                     = new DOMDocument( '1.0' );
+		$dom->preserveWhiteSpace = false; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
+		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
+		$xml_string              = $xml_data->asXML();
+		unset( $xml_data );
+		$previous_errors = libxml_use_internal_errors( true );
+		$loaded          = $dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous_errors );
+		unset( $xml_string );
+
+		if ( ! $loaded ) {
+			return null;
+		}
+
+		$xml = $dom->saveXML();
+
+		return false === $xml ? null : $xml;
 	}
 
 
@@ -1770,12 +1805,13 @@ class Dicha_Skroutz_Feed_Creator {
 					// Exception: if additional images, then don't create sub-nodes, but add same-level nodes
 					if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChildCData( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
+							$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, $this->sanitize_xml_text( $additional_img_url ) ) );
 						}
 					}
 					else {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChild( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
+							$child    = $xml_data->addChild( $node_name );
+							$child[0] = html_entity_decode( (string) $this->sanitize_xml_text( $additional_img_url ), ENT_QUOTES | ENT_XML1, 'UTF-8' );
 						}
 					}
 				}
@@ -1792,13 +1828,35 @@ class Dicha_Skroutz_Feed_Creator {
 				if ( $value === '' ) continue;
 
 				if ( in_array( $node_name, $this->fields_in_cdata ) ) {
-					$xml_data->addChildCData( $node_name, (string) $value );
+					$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, (string) $value ) );
 				}
 				else {
-					$xml_data->addChild( $node_name, (string) $value );
+					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped; entities WordPress stores (&amp;) are decoded first, so they are not escaped twice
+					$child    = $xml_data->addChild( $node_name );
+					$child[0] = $this->decode_for_cdata( $node_name, (string) $value );
 				}
 			}
 		}
+	}
+
+
+	/**
+	 * Decodes the entities of a value once, for the CDATA and the escaped-text branch alike (term names are stored escaped).
+	 *
+	 * The description is not decoded again: the data helper already decoded it.
+	 *
+	 * @param string $node_name The node the value goes into.
+	 * @param string $value     The value.
+	 *
+	 * @return string
+	 */
+	private function decode_for_cdata( string $node_name, string $value ): string {
+
+		if ( 'description' === $node_name ) {
+			return $value;
+		}
+
+		return html_entity_decode( $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
 	}
 
 

@@ -170,10 +170,31 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$link = $product->get_permalink();
 
 		if ( $remove_size_params && ! empty( $this->options['size'] ) ) {
-			$size_params = array_map( function ( $size_slug ) {
-				return "attribute_$size_slug";
+			$size_keys = array_map( function ( $size_slug ) {
+				return 'attribute_' . urldecode( $size_slug );
 			}, $this->options['size'] );
-			$link        = remove_query_arg( $size_params, $link );
+
+			// Not remove_query_arg(): it decodes the keys of the arguments it keeps once per removed key, so a Greek-slug
+			// key came out broken and the result depended on the number of size attributes. The other arguments stay
+			// byte-for-byte as WooCommerce wrote them.
+			$fragment = '';
+			if ( false !== strpos( $link, '#' ) ) {
+				[ $link, $fragment ] = explode( '#', $link, 2 );
+				$fragment            = '#' . $fragment;
+			}
+
+			$link_parts = explode( '?', $link, 2 );
+
+			if ( isset( $link_parts[1] ) ) {
+				$pairs = array_filter( explode( '&', $link_parts[1] ), function ( $pair ) use ( $size_keys ) {
+					$key = urldecode( urldecode( explode( '=', $pair, 2 )[0] ) );
+
+					return ! in_array( $key, $size_keys, true );
+				} );
+				$link  = rtrim( $link_parts[0] . '?' . implode( '&', $pairs ), '?' );
+			}
+
+			$link .= $fragment;
 		}
 
 		return apply_filters( 'dicha_skroutz_feed_custom_link', $link, $product, $this->feed_type );
@@ -314,7 +335,13 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$description = $this->options['description'] === 'short' ? $product->get_short_description() : $product->get_description();
 		$description = apply_filters( 'dicha_skroutz_feed_custom_description', $description, $product, $this->options['description'], $this->feed_type );
 
-		return wp_filter_nohtml_kses( $description );
+		// Shortcode tags go, the text they wrap stays, nothing is rendered; then the HTML.
+		$description = Dicha_Skroutz_Feed_Shortcode_Text::strip_tags_keep_text( (string) $description );
+
+		// Plain text as the shop wrote it: tags stripped, entities decoded once, no added slashes (the XML writer escapes once).
+		$description = wp_strip_all_tags( (string) $description );
+
+		return html_entity_decode( $description, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 
@@ -545,19 +572,22 @@ class Dicha_Skroutz_Feed_Data_Helper {
 
 
 	/**
-	 * Getter for product weight.
+	 * Getter for product shipping costs.
 	 *
-	 * @param WC_Product $product The product.
+	 * @param WC_Product      $product The product.
+	 * @param float|int|null  $price   The price to compare with the free shipping threshold (a variation group's lowest price); null uses the product price.
 	 *
 	 * @return float|int|string
 	 */
-	public function skroutz_get_shipping( WC_Product $product ) {
+	public function skroutz_get_shipping( WC_Product $product, $price = null ) {
 
 		$shipping = '';
 
 		if ( isset( $this->options['flat_rate'] ) && $this->options['flat_rate'] != '' ) {
 
-			if ( ! empty( $this->options['flat_rate_free'] ) && floatval( $product->get_price() ) >= floatval( $this->options['flat_rate_free'] ) ) {
+			$compare_price = null === $price ? $product->get_price() : $price;
+
+			if ( ! empty( $this->options['flat_rate_free'] ) && floatval( $compare_price ) >= floatval( $this->options['flat_rate_free'] ) ) {
 				$shipping = 0;
 			}
 			else {

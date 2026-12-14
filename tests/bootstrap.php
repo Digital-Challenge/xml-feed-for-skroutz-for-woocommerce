@@ -38,6 +38,7 @@ foreach ( $dc_constants as $dc_name => $dc_value ) {
 
 require_once __DIR__ . '/class-test-case.php';
 require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-xml-text.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-shortcode-text.php';
 
 // One WP_Error stand-in for every test (the unit tests do not load WordPress), so the first test file to run does not decide which getters exist.
 if ( ! class_exists( 'WP_Error', false ) ) {

@@ -100,7 +100,7 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		);
 		Functions\when( 'sanitize_title' )->returnArg();
-		Functions\when( 'wp_filter_nohtml_kses' )->returnArg();
+		Functions\when( 'wp_strip_all_tags' )->returnArg();
 		Functions\when( 'wc_tax_enabled' )->justReturn( false );
 		Functions\when( 'wc_get_weight' )->alias(
 			function ( $weight ) {
