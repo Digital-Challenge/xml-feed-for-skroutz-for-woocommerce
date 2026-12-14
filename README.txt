@@ -1,12 +1,12 @@
 === XML Feed for Skroutz & BestPrice for WooCommerce ===
 Contributors: dichagr, theogk
 Tags: skroutz, bestprice, xml, feed, marketplace
-Version: 1.2.4
-Stable tag: 1.2.4
+Version: 1.3.0
+Stable tag: 1.3.0
 Requires at least: 6.0
-Tested up to: 7.0
+Tested up to: 7.2
 WC requires at least: 6.5.0
-WC tested up to: 10.7
+WC tested up to: 11.3
 Requires PHP: 7.4
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
@@ -127,7 +127,8 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 
 == Changelog ==
 
-= Unreleased =
+= 1.3.0 =
+*Release Date - 14 Dec 2026*
 * Dev: For a variable product with several groups (colour and size), the group price is the lowest price of the group's own variations, so a `dicha_skroutz_feed_custom_price` callback that changes only the variable parent's price no longer affects those groups: change the variations' price too (the filter runs for each variation).
 * Fix: Product descriptions in the feed are plain text as written in the shop: no backslash before an apostrophe, and "&" is no longer shown as "&amp;".
 * Fix: The free shipping limit is checked against the price of each product group in the feed (each colour group, and colour-only products as simple ones), using only the variations that stay in the feed, not the lowest price of the whole product.
@@ -158,6 +159,15 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 * Improvement: AI abilities declare the capability they need (WordPress 7.2+), and an assistant's preview of a settings change applies whatever order it sends its input in.
 * Improvement: The settings page saves through the WordPress Settings API and shows 'Settings saved.'
 * Dev: Internal refactor, nothing changes for the shop owner or the feed. The static helpers Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options(), get_default_feed_upload_folder_name(), get_feed_filename() and get_default_feed_filepath() moved to Dicha_Skroutz_Feed_Availability::get_options() and Dicha_Skroutz_Feed_Paths::* without wrappers. Filters and actions are unchanged.
+* Security: The "Update XML feed" button now checks the user's permission and a security token.
+* Improvement: Only one generation of the same feed runs at a time; the XML and zip files are replaced atomically, so marketplaces never download a half-written feed.
+* Improvement: Password-protected products are no longer included in the feed.
+* Improvement: Unknown availability values are no longer saved on products and variations.
+* Fix: Uninstall also removes the category/tag include-exclude mode options.
+* Compatibility: Requires WordPress 6.0 and WooCommerce 6.5.0 or newer.
+* Compatibility: Checked with WordPress 7.2 and WooCommerce 11.3.
+* i18n: Translations are loaded on init; the "See all Digital Challenge plugins" link text is now in English.
+* Dev: Plugin constants renamed to the Digital Challenge names (`DICHA_SKROUTZ_FEED_PLUGIN_FILE`, `_PLUGIN_DIR`, `_PLUGIN_URL`); the old `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are removed: custom code that read them must use `DICHA_SKROUTZ_FEED_PLUGIN_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_URL`.
 
 = 1.2.4 =
 *Release Date - 22 Apr 2026*

@@ -14,13 +14,13 @@
  * Description:           This plugin helps you create an XML feed for Skroutz and BestPrice marketplaces.
  * Author:                Digital Challenge
  * Author URI:            https://www.dicha.gr/plugins
- * Version:               1.2.4
+ * Version:               1.3.0
  * Text Domain:           xml-feed-for-skroutz-for-woocommerce
  * Domain Path:           /languages
  * Requires at least:     6.0
- * Tested up to:          7.0
+ * Tested up to:          7.2
  * WC requires at least:  6.5.0
- * WC tested up to:       10.7
+ * WC tested up to:       11.3
  * Requires PHP:          7.4
  * Requires Plugins:      woocommerce
  * License:               GPL-2.0+
@@ -35,7 +35,7 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Plugin constants.
  */
-const DICHA_SKROUTZ_FEED_VERSION     = '1.2.4';
+const DICHA_SKROUTZ_FEED_VERSION     = '1.3.0';
 const DICHA_SKROUTZ_FEED_SLUG        = 'xml-feed-for-skroutz-for-woocommerce';
 const DICHA_SKROUTZ_FEED_PLUGIN_FILE = __FILE__;
 const DICHA_SKROUTZ_FEED_PLUGIN_DIR  = __DIR__ . '/';

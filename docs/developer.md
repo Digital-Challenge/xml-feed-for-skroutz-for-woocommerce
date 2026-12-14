@@ -1,6 +1,6 @@
 # Developer notes: XML Feed for Skroutz & BestPrice for WooCommerce
 
-Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minimums: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0. Public plugin on wordpress.org (updates from there, no `dc-update/`). Rules for contributors: `AGENTS.md` and `docs/standards/`. Decisions and the reasons behind them: `docs/decisions.md` (see "Overnight run" for the security and generation changes of PR #1).
+Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.3.0. Minimums: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0. Public plugin on wordpress.org (updates from there, no `dc-update/`). Rules for contributors: `AGENTS.md` and `docs/standards/`. Decisions and the reasons behind them: `docs/decisions.md` (see "Overnight run" for the security and generation changes of PR #1).
 
 ## Map
 

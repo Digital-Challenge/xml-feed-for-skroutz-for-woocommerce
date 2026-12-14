@@ -332,8 +332,11 @@ specs 006 to 011 (the read abilities `explain-product`, `preview-product-entry`,
     `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are gone (DCP-012 row) and that password-protected products
     leave the feed (see the open decision below).
 - **Still open, for Theo to decide (none blocks the release):**
-  - password-protected products leave the feed (built in `eafab3e`, "Overnight run" below): never
-    confirmed in a recorded answer;
+  - ~~password-protected products leave the feed~~ **decided (Theo, 2026-12-14, release 1.3.0): they
+    leave the feed.** Theo wanted them out if possible. `has_password => false` does work in
+    `wc_get_products()`: WooCommerce passes query vars it does not map straight to `WP_Query`
+    (`WC_Data_Store_WP::get_wp_query_args()`), and the SQL has `post_password = ''` (checked with
+    `posts_request` on the local site). Guarded by the feed scenario `query/virtual-downloadable-password`;
   - WooCommerce log entries of the creator in `get-last-errors` (follow-up of 005, listed in spec 006);
   - follow-ups kept for later, not now (Theo, 2026-12-03): F-UP-006-1 (measure 1000 one-variation
     groups), F-UP-007-5 (measure the worst case of the warnings; its `array_merge` part is done,
