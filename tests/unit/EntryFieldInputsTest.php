@@ -141,7 +141,7 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: a variation stores yes or no, `''` is "Same as the product" and deletes, and it never writes a date.
+	 * logic: a variation stores yes or no, `''` is "Same as parent" and deletes, and it never writes a date.
 	 */
 	public function test_save_variation_stores_no_and_deletes_for_same_as_the_product(): void {
 

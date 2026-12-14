@@ -11,7 +11,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 	 * Prints the Feed generation schedule section description.
 	 */
 	public function print_cron_settings_info(): void {
-		esc_html_e( 'Settings about the scheduling of Skroutz/BestPrice XML feed generation.', 'xml-feed-for-skroutz-for-woocommerce' );
+		esc_html_e( 'How often the feed is updated automatically.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 
@@ -19,7 +19,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 	 * Prints the logs settings section description.
 	 */
 	public function print_logs_settings_info(): void {
-		esc_html_e( 'Settings about logging during the feed generation.', 'xml-feed-for-skroutz-for-woocommerce' );
+		esc_html_e( 'Logs help you find out why a product is missing from the feed or why an update failed.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 
@@ -27,7 +27,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 	 * Prints the feed monitor section description.
 	 */
 	public function print_monitor_settings_info(): void {
-		esc_html_e( 'Monitor the XML feed generation time and get notified in case of a problem.', 'xml-feed-for-skroutz-for-woocommerce' );
+		esc_html_e( 'Send an email if the feed stops updating.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 
@@ -77,12 +77,14 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 
 		?>
 		<p class="desc">
-			<?php esc_html_e( 'Select how frequently the XML feed will be updated.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Select if the XML feed will be updated via WP Cron and how frequently.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<br>
+			<strong><?php esc_html_e( 'Eshops with large catalogs should select "No WP Cron" and set up server cron jobs instead.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></strong>
 		</p>
 		<ol>
 			<li><?php echo wp_kses_post( __( 'Select the frequency of the XML feed generation, or disable automatic generation using WP Cron scheduling.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?></li>
 			<li><?php echo wp_kses_post( __( '<strong>Fill the "minute" field with a number between 0-59.</strong> If you insert the value "45", then the import will start running at 00:45 at night (UTC time), and then every X hours, depending on the "hour" field. Suggested values: 45-55 so that the feed is ready when Skroutz fetches your XML.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?></li>
-			<li><?php esc_html_e( 'If "No WP Cron" is selected, then the XML generation will not run automatically using WP Cron, so you need to setup server cron jobs manually. This option is best for large eshops that need frequent updates on specific time, and need more server resources.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></li>
+			<li><?php esc_html_e( 'If "No WP Cron" is selected, then the XML generation will not run using WP Cron, and you need to set up your own server cron job manually. This option is best for eshops with large product catalogs that need a reliable feed generation process, as WP Cron can\'t be trusted.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></li>
 		</ol>
 		<?php
 	}
@@ -200,9 +202,9 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 			<?php /* translators: %s: Link to WooCommerce Logs page */ ?>
 			<?php echo wp_kses_post( sprintf( __( 'You can find the logs in the <a href="%s" target="_blank">WooCommerce Logs</a> page.', 'xml-feed-for-skroutz-for-woocommerce' ), admin_url( 'admin.php?page=wc-status&tab=logs' ) ) ); ?>
 			<br>
-			<?php esc_html_e( 'Basic logging only shows info about feed generation, in one log file per day.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Basic: a short record of each feed generation, in one log file per day.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<br>
-			<?php esc_html_e( 'Full logging also shows problematic products and the reasons for skipping them, in one log file per run.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Full: also lists the products left out and why, in one log file per run. Use it only when looking for a problem.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php
 	}
@@ -214,7 +216,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 	public function dicha_skroutz_feed_monitor_enabled_callback(): void {
 
 		$current_val       = wc_string_to_bool( get_option( 'dicha_skroutz_feed_monitor_enabled', false ) );
-		$max_hours_allowed = apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
+		$max_hours_allowed = (float) apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
 		?>
 		<label for="dicha_skroutz_feed_monitor_enabled">
 			<input type="checkbox" id="dicha_skroutz_feed_monitor_enabled" name="dicha_skroutz_feed_monitor_enabled" value="yes"<?php checked( $current_val ); ?>>
@@ -222,7 +224,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 		</label>
 		<p class="desc">
 			<?php /* translators: %s: Number of hours */ ?>
-			<?php printf( esc_html__( 'The alert is sent if the XML has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), esc_html( $max_hours_allowed ) ); ?>
+			<?php printf( esc_html__( 'You get an email if the feed has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), esc_html( (string) $max_hours_allowed ) ); ?>
 			<?php esc_html_e( 'To change this limit, check out the documentation for developers.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php

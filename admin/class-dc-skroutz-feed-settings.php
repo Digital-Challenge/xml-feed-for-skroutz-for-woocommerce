@@ -341,7 +341,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 		add_settings_section(
 			'dicha_skroutz_feed_settings_section',
-			__( 'Settings for Plugin Skroutz/Best Price XML', 'xml-feed-for-skroutz-for-woocommerce' ),
+			__( 'Product data', 'xml-feed-for-skroutz-for-woocommerce' ),
 			[ $data_fields, 'print_skroutz_settings_info' ],
 			self::SECTIONS_PAGE
 		);
@@ -350,7 +350,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 		add_settings_section(
 			'dicha_skroutz_feed_optional_fields_section',
-			__( 'Optional product fields', 'xml-feed-for-skroutz-for-woocommerce' ),
+			__( 'Optional product data', 'xml-feed-for-skroutz-for-woocommerce' ),
 			[ $optional_form, 'print_section_info' ],
 			self::SECTIONS_PAGE
 		);

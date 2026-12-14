@@ -3,6 +3,22 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Simpler texts on the settings page (Theo, 2026-12-10)
+
+- The descriptions on the settings page and the product screen are for shop owners, not
+  developers: short, without XML nodes, filter names or parsing rules. Theo wrote the new texts
+  himself (commit "simplify descriptions for users"). The details that left the screen live in
+  `docs/user-guide.md`, `docs/support-agent.md` and `docs/developer.md`, later also in a public
+  ClickUp doc.
+- The settings registry descriptions (`admin/class-dc-skroutz-feed-settings-registry.php`) stay
+  detailed: AI assistants and the change log read them. Only screen names in them follow the
+  screen (the variation choice "Same as parent").
+- Renamed on screen: section "Settings for Plugin Skroutz/Best Price XML" → "Product data",
+  "Optional product fields" → "Optional product data", product field "Skroutz/BestPrice
+  Availability" → "Skroutz Availability", variation choice "Same as the product" → "Same as
+  parent". Option, meta and section ids are unchanged. Changed strings lose their Greek
+  translation until translate.wordpress.org has the new ones.
+
 ## Basic logging in one log file per day (Theo, 2026-12-08, PR #23)
 
 - Size S small feature, the 5-line spec in the PR body approved by Theo ("Ok, προχώρα"). Clients

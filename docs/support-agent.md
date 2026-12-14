@@ -220,8 +220,8 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 1. Στην ενότητα **Feed URL**, τσεκάρει **Use a private feed URL** και πατά **Save Changes**. Είναι μονόδρομο: από τη σελίδα, από το `update-setting` και από κώδικα (`pre_update_option_`) δεν γυρνά.
 2. Αντιγράφει το νέο URL και **αλλάζει το feed URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace ή υπηρεσία που διαβάζει το feed.** Αυτό πρέπει να του το πεις πάντα πριν ενεργοποιήσει.
 3. Μέχρι να τα αλλάξει όλα, το παλιό URL (`skroutz.xml` και zip) μένει και ανανεώνεται σε κάθε δημιουργία, ώστε το Skroutz να μην πάρει 404 ή παλιό αρχείο.
-4. Όταν όλοι διαβάζουν το νέο URL, πατά **Remove the old URL**. Ο browser ρωτά (αυτολεξεί): `Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?`. Μετά, το κουμπί γίνεται **Change the private URL**.
-5. Αν το URL διέρρευσε: **Change the private URL**. Ο browser ρωτά: `The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?`. Το προηγούμενο URL σταματά αμέσως και πρέπει να ξαναδώσει το νέο παντού. Το κουμπί δεν υπάρχει όσο μένει παλιό URL (πρώτα **Remove the old URL**).
+4. Όταν όλοι διαβάζουν το νέο URL, πατά **Remove the old URL**. Ο browser ρωτά (αυτολεξεί): `Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it now?`. Μετά, το κουμπί γίνεται **Change the private URL**.
+5. Αν το URL διέρρευσε: **Change the private URL**. Ο browser ρωτά: `The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it now?`. Το προηγούμενο URL σταματά αμέσως και πρέπει να ξαναδώσει το νέο παντού. Το κουμπί δεν υπάρχει όσο μένει παλιό URL (πρώτα **Remove the old URL**).
 
 Τα δύο κουμπιά είναι admin-post forms (`dicha_skroutz_feed_remove_old_file`, `dicha_skroutz_feed_new_file_key`), μόνο για `manage_options` (αλλιώς 403), με nonce, και **μόνο ανθρώπου**: δεν υπάρχει ability που τα κάνει.
 
@@ -238,12 +238,12 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 
 Η σελίδα δείχνει, με αυτή τη σειρά, μόνο ένα από τα παρακάτω (πρώτο που ισχύει):
 
-0. Ιδιωτικό, χωρίς φίλτρο, χωρίς παλιά αρχεία και χωρίς έγκυρο τυχαίο κομμάτι: `The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL.` και κουμπί **Change the private URL** (ερώτηση: `Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it?`). Αυτό ισχύει πριν από το 1.
+0. Ιδιωτικό, χωρίς φίλτρο, χωρίς παλιά αρχεία και χωρίς έγκυρο τυχαίο κομμάτι: `The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL.` και κουμπί **Change the private URL** (ερώτηση: `Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it now?`). Αυτό ισχύει πριν από το 1.
 1. Ιδιωτικό, χωρίς φίλτρο, και το ιδιωτικό αρχείο δεν υπάρχει: `The file at this URL is created at the next generation (Update XML feed above).` Κανένα κουμπί. Ο πελάτης πατά **Update XML feed**. (Το "Remove the old URL" δεν επιτρέπεται όσο δεν υπάρχει το ιδιωτικό αρχείο: θα έμενε το feed χωρίς αρχείο.)
 2. Μένουν παλιά αρχεία: προειδοποίηση με τα παλιά URL και κουμπί **Remove the old URL**.
 3. Ιδιωτικό, τίποτα παλιό: `Only those you give this URL to can read the feed.` και κουμπί **Change the private URL**.
 4. Το όνομα το ορίζει φίλτρο: κείμενο για το φίλτρο, κανένα κουμπί.
-5. Αλλιώς: `Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below.`
+5. Αλλιώς: `Anyone who guesses this URL can read the feed. You can turn on a private URL below.`
 
 Αν ένα κουμπί πατηθεί όταν δεν ισχύει, ή τρέχει δημιουργία, η σελίδα δείχνει `not_allowed` ή `busy` (βλ. πίνακα). Η ενότητα **Feed URL** (το checkbox) εμφανίζεται μόνο όσο το ιδιωτικό URL είναι κλειστό.
 
@@ -287,7 +287,7 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 | `The file at this URL is created at the next generation (Update XML feed above).` | Κάτω από το URL: ιδιωτικό, χωρίς φίλτρο, δεν υπάρχει το ιδιωτικό αρχείο | Κανένα κουμπί. Update XML feed. |
 | `The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL.` | Warning με λίστα των παλιών URL και κουμπί **Remove the old URL** | Βλ. "Ιδιωτικό URL του feed" |
 | `Only those you give this URL to can read the feed.` | Ιδιωτικό, τίποτα παλιό. Κουμπί **Change the private URL** | Όλα εντάξει |
-| `Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below.` | Το όνομα είναι το παλιό | Ο πελάτης μπορεί να ενεργοποιήσει το ιδιωτικό URL |
+| `Anyone who guesses this URL can read the feed. You can turn on a private URL below.` | Το όνομα είναι το παλιό | Ο πελάτης μπορεί να ενεργοποιήσει το ιδιωτικό URL |
 | `A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added.` | Φίλτρο ορίζει το όνομα (στη θέση του checkbox και στο box) | Βλ. "Το φίλτρο του ονόματος" |
 | `The old URL is removed.` | Αποτέλεσμα `removed` (success) | Επιτυχία |
 | `The old URL could not be removed completely. Check the permissions of the feed folder and try again.` | `remove_failed` (error) | Έμεινε αρχείο. Δικαιώματα φακέλου |
@@ -390,7 +390,7 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 | Country of Origin | `dicha_skroutz_feed_country_of_origin` | όπως το Season, και `source` `text` | `source` `""` | Node `country_of_origin` (έως 255). Το `text` (έως 255 χαρακτήρες) γράφεται για όλα τα προϊόντα όταν `source` `text`, αλλιώς για όσα δεν έχουν τιμή από την πηγή |
 | Outlet | `dicha_skroutz_feed_outlet` | αντικείμενο `source` (`""`, `tag`, `meta`, `plugin_field`), `attribute` (πάντα `""`), `meta_key`, `text` (πάντα `""`), `tag` (term id ως ψηφία, `""` κανένα) | `source` `""` | Πηγή του node `outlet` (γράφεται μόνο `Y`) και του `outlet` μέσα σε `<variation>` μεγέθους. Βλ. "Outlet και Expiration Date (spec 014)" |
 | Expiration Date | `dicha_skroutz_feed_expiration_date` | αντικείμενο `source` (`""`, `meta`, `plugin_field`), `attribute` (πάντα `""`), `meta_key`, `text` (πάντα `""`) | `source` `""` | Πηγή του node `expiration_date` (έως 255, CDATA), μόνο από το προϊόν ή το parent |
-| Specifications | `dicha_skroutz_feed_specifications` | πίνακας από slugs χαρακτηριστικών όπως στο Products → Attributes, χωρίς `pa_`, έως 10 (τα πρώτα 10 κρατούνται, διπλά και μη scalar αφαιρούνται) | κενό / δεν υπάρχει | Τα χαρακτηριστικά που γράφονται ως `<spec name="<label>">` στο node `specifications`. Βλ. "Specifications (spec 016)". Στη φόρμα: γραμμή **Specifications**, ενότητα Optional product fields |
+| Specifications | `dicha_skroutz_feed_specifications` | πίνακας από slugs χαρακτηριστικών όπως στο Products → Attributes, χωρίς `pa_`, έως 10 (τα πρώτα 10 κρατούνται, διπλά και μη scalar αφαιρούνται) | κενό / δεν υπάρχει | Τα χαρακτηριστικά που γράφονται ως `<spec name="<label>">` στο node `specifications`. Βλ. "Specifications (spec 016)". Στη φόρμα: γραμμή **Specifications**, ενότητα Optional product data |
 | Log level | `dicha_skroutz_feed_log_level` | `disabled`, `minimal`, `full` | `minimal` | Βλ. Logs |
 | Enable Generation Monitor | `dicha_skroutz_feed_monitor_enabled` | `yes` ή κενό | κλειστό | Ενεργοποιεί το ωριαίο `dicha_skroutz_feed_monitor` |
 | Email Address to Notify | `dicha_skroutz_feed_monitor_email` | ένα email | κενό | Παραλήπτης alert |
@@ -401,7 +401,7 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 
 Εσωτερικές options (όχι από οθόνη): `dicha_skroutz_feed_last_run` (UTC timestamp τελευταίας επιτυχίας), `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_generation_lock_<feed_type>`.
 
-Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_availability` (πεδίο "Skroutz/BestPrice Availability" στην καρτέλα "Export Feeds"), `dicha_skroutz_feed_ean_barcode` ("EAN/Barcode"), `dicha_skroutz_feed_price` ("Skroutz Price"). Spec 014: `dicha_skroutz_feed_is_outlet` ("Skroutz outlet": σε προϊόν `yes` ή απών, σε παραλλαγή `yes`, `no` ή απών) και `dicha_skroutz_feed_expiry_date` ("Expiration date", `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα). Αντιγράφονται από το WPML.
+Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_availability` (πεδίο "Skroutz Availability" στην καρτέλα "Export Feeds"), `dicha_skroutz_feed_ean_barcode` ("EAN/Barcode"), `dicha_skroutz_feed_price` ("Skroutz Price"). Spec 014: `dicha_skroutz_feed_is_outlet` ("Skroutz outlet": σε προϊόν `yes` ή απών, σε παραλλαγή `yes`, `no` ή απών) και `dicha_skroutz_feed_expiry_date` ("Expiration date", `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα). Αντιγράφονται από το WPML.
 
 Τιμές διαθεσιμότητας: `1` Available, `2` Available from 1 to 3 days, `2.5` Available from 4 to 6 days, `3` Available from 4 to 10 days (Deprecated), `3.5` Available up to 12 days, `4` Available up to 30 days (Deprecated), `5` Hide from XML. Στο XML γράφονται τα ελληνικά κείμενα του Skroutz.
 
@@ -503,7 +503,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `optional_fields` | ok (Specifications) | `In use: Specifications (<n> attribute)` / `Specifications (<n> attributes)` | Μέσα στη λίστα `In use: ...`, μετά τα πεδία. Π.χ. `In use: Season (the attribute yliko), Specifications (2 attributes).` |
 | `optional_fields` | attention (Specifications) | `Specifications: the attribute <slug> does not exist.` / `Specifications: the attributes <slug>, <slug> do not exist.` | Επιλεγμένο slug που η ταξινομία του (`pa_<slug>`) δεν υπάρχει (`taxonomy_exists()`). Ονομάζονται έως 10, μετά `and <n> more`. Ο πελάτης βγάζει το slug από τη γραμμή **Specifications**. |
 | `optional_fields` | ok | `In use: <πεδία>.` | Κάθε πεδίο που χρησιμοποιείται γράφεται ως `<Όνομα> (the attribute <slug>)`, `<Όνομα> (the custom field <key>)`, `<Όνομα> (a fixed text)`, `<Όνομα> (the product tag <id>)` ή `<Όνομα> (the field on the product page)`, χωρισμένα με κόμμα. Π.χ. `In use: Season (the attribute yliko), Outlet (the product tag 80).` |
-| `optional_fields` | attention | `<Όνομα>: the attribute <slug> does not exist.` / `<Όνομα>: no attribute is chosen.` / `<Όνομα>: no custom field is named.` / `<Όνομα>: the fixed text is empty.` / `<Όνομα>: no tag is chosen.` / `<Όνομα>: the product tag <id> does not exist.` | Πεδίο με πηγή που δείχνει σε τίποτα (`taxonomy_exists( 'pa_<slug>' )` false, κενό slug, κενό `meta_key`, κενό `text`, κενό `tag`, ή `tag` που δεν είναι όρος `product_tag` (`get_term()`)). Περισσότερα προβλήματα: ένα μήνυμα ανά πεδίο, χωρισμένα με κενό. Η πηγή `plugin_field` (`the field on the product page`) δεν είναι ποτέ πρόβλημα. Το label του ελέγχου είναι `Optional Skroutz fields`, το `where` η σελίδα ρυθμίσεων. Ο πελάτης διορθώνει την πηγή στην ενότητα **Optional product fields**. Ο έλεγχος δεν κοιτά αν τα προϊόντα έχουν τιμή. Παράδειγμα: `Outlet: the product tag 999999 does not exist.` |
+| `optional_fields` | attention | `<Όνομα>: the attribute <slug> does not exist.` / `<Όνομα>: no attribute is chosen.` / `<Όνομα>: no custom field is named.` / `<Όνομα>: the fixed text is empty.` / `<Όνομα>: no tag is chosen.` / `<Όνομα>: the product tag <id> does not exist.` | Πεδίο με πηγή που δείχνει σε τίποτα (`taxonomy_exists( 'pa_<slug>' )` false, κενό slug, κενό `meta_key`, κενό `text`, κενό `tag`, ή `tag` που δεν είναι όρος `product_tag` (`get_term()`)). Περισσότερα προβλήματα: ένα μήνυμα ανά πεδίο, χωρισμένα με κενό. Η πηγή `plugin_field` (`the field on the product page`) δεν είναι ποτέ πρόβλημα. Το label του ελέγχου είναι `Optional Skroutz fields`, το `where` η σελίδα ρυθμίσεων. Ο πελάτης διορθώνει την πηγή στην ενότητα **Optional product data**. Ο έλεγχος δεν κοιτά αν τα προϊόντα έχουν τιμή. Παράδειγμα: `Outlet: the product tag 999999 does not exist.` |
 
 Το `health` είναι το χειρότερο από τα states `ok`, `attention`, `error` (το `off` δεν μετρά).
 
@@ -763,7 +763,7 @@ Spec: `docs/specs/011-list-setting-values.md`. Ability `list-setting-values`: ε
 
 ### Προαιρετικά πεδία προϊόντος: Season, Size Fit, Author, Country of Origin (spec 013)
 
-Spec: `docs/specs/013-season-sizefit-author-origin.md`. Καμία νέα ability: τα πεδία διαβάζονται και αλλάζουν με τις υπάρχουσες (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`). Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product fields** (μεταξύ των δεδομένων και του log).
+Spec: `docs/specs/013-season-sizefit-author-origin.md`. Καμία νέα ability: τα πεδία διαβάζονται και αλλάζουν με τις υπάρχουσες (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`). Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product data** (μεταξύ των δεδομένων και του log).
 
 **Τέσσερις ρυθμίσεις τύπου `object`** (id = όνομα node): `season`, `size_fit`, `author`, `country_of_origin`. Κάθε τιμή είναι αντικείμενο με τέσσερα κλειδιά strings, `"source"`, `"attribute"`, `"meta_key"`, `"text"`. Κλειδί που λείπει γίνεται `""`. Παράδειγμα: `{ "source": "attribute", "attribute": "yliko", "meta_key": "", "text": "" }`.
 
@@ -803,7 +803,7 @@ Spec: `docs/specs/013-season-sizefit-author-origin.md`. Καμία νέα abilit
 
 ### Outlet και Expiration Date (spec 014)
 
-Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product fields** (έξι γραμμές τώρα). Οι δύο νέες ρυθμίσεις διαβάζονται και αλλάζουν με τις υπάρχουσες abilities (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`) και υπάρχουν δύο νέες abilities για τα προϊόντα (παρακάτω).
+Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product data** (έξι γραμμές τώρα). Οι δύο νέες ρυθμίσεις διαβάζονται και αλλάζουν με τις υπάρχουσες abilities (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`) και υπάρχουν δύο νέες abilities για τα προϊόντα (παρακάτω).
 
 **Δύο ρυθμίσεις τύπου `object`** (id = όνομα node): `outlet`, `expiration_date`. Κάθε τιμή είναι αντικείμενο με strings. Το `outlet` έχει πέντε κλειδιά: `source`, `attribute`, `meta_key`, `text`, `tag`. Το `expiration_date` τέσσερα (χωρίς `tag`). Τα `attribute` και `text` είναι πάντα `""` και στα δύο. Κλειδί που λείπει γίνεται `""`. Παραδείγματα: `{ "source": "tag", "attribute": "", "meta_key": "", "text": "", "tag": "80" }`, `{ "source": "plugin_field", "attribute": "", "meta_key": "", "text": "" }`.
 
@@ -817,9 +817,9 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 - Τιμές outlet (κάθε πεζότητα): `Y`, `Yes`, `1`, `true`, `on`, `Ναι` → `Y`· `N`, `No`, `0`, `false`, `off`, `Όχι`, `Οχι` → `N`· άλλο → καμία τιμή.
 - Στο feed γράφονται τα nodes στο τέλος του προϊόντος: `outlet`, μετά `expiration_date`. Χωρίς καμία πηγή, το feed είναι byte για byte το ίδιο με πριν.
 
-**Meta προϊόντος.** `dicha_skroutz_feed_is_outlet`: σε προϊόν `yes` ή απών (το ξε-τσεκάρισμα σβήνει το meta, ποτέ `no`)· σε παραλλαγή `yes`, `no` ή απών ("Same as the product", προεπιλογή). `dicha_skroutz_feed_expiry_date`: `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα, απών όταν δεν υπάρχει. Δεν σβήνονται στην απεγκατάσταση. Δεν υπάρχει πεδίο ημερομηνίας σε παραλλαγή.
+**Meta προϊόντος.** `dicha_skroutz_feed_is_outlet`: σε προϊόν `yes` ή απών (το ξε-τσεκάρισμα σβήνει το meta, ποτέ `no`)· σε παραλλαγή `yes`, `no` ή απών ("Same as parent", προεπιλογή). `dicha_skroutz_feed_expiry_date`: `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα, απών όταν δεν υπάρχει. Δεν σβήνονται στην απεγκατάσταση. Δεν υπάρχει πεδίο ημερομηνίας σε παραλλαγή.
 
-**Καρτέλα Export Feeds του προϊόντος** (μόνο για πεδίο με `source` `plugin_field`): τετραγωνάκι **Skroutz outlet**, επιλογέας ημερομηνίας **Expiration date**, και σε κάθε παραλλαγή λίστα **Skroutz outlet** (**Same as the product**, **Yes**, **No**). Το πρόσθετο δεν κρατά ιστορικό αλλαγών των πεδίων προϊόντος, ούτε για αποθήκευση από την οθόνη ούτε από βοηθό.
+**Καρτέλα Export Feeds του προϊόντος** (μόνο για πεδίο με `source` `plugin_field`): τετραγωνάκι **Skroutz outlet**, επιλογέας ημερομηνίας **Expiration date**, και σε κάθε παραλλαγή λίστα **Skroutz outlet** (**Same as parent**, **Yes**, **No**). Το πρόσθετο δεν κρατά ιστορικό αλλαγών των πεδίων προϊόντος, ούτε για αποθήκευση από την οθόνη ούτε από βοηθό.
 
 **`get-status`, check `optional_fields`:** μηνύματα στον πίνακα των ελέγχων παραπάνω. Ο πελάτης διορθώνει την πηγή ή βάζει Not used.
 
@@ -841,7 +841,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 - Σημειώνει προϊόντα ή παραλλαγές outlet και βάζει ή σβήνει ημερομηνίες, στα πεδία της καρτέλας Export Feeds. Δεν αλλάζει ρύθμιση, τιμή, απόθεμα ή άλλο meta. Δύο βήματα: πρώτα preview (χωρίς `preview_token`), μετά **ακριβώς η ίδια είσοδος** με το `preview_token`, μόνο αφού ο άνθρωπος είπε ρητά ναι. Το token ισχύει 10 λεπτά, μία φορά, και δένεται με τον χρήστη, την είσοδο και τα αποθηκευμένα meta των προϊόντων. 20 εγγραφές το λεπτό.
 - Δικαιώματα: `edit_products` για την κλήση και `edit_post` σε κάθε στοιχείο.
 - Είσοδος: `items` (1 έως 50, το schema δεν δέχεται περισσότερα· κάθε στοιχείο `{ product_id, outlet, expiration_date }`, το κάθε id μία φορά) και `preview_token`. Δεν υπάρχει `reason`.
-  - `outlet`: `"yes"`· `"no"` (προϊόν: σβήνει το meta· παραλλαγή: αποθηκεύει `no`)· `"same"` (μόνο παραλλαγές: σβήνει το meta, "Same as the product")· `""` ή παραλειπόμενο: καμία αλλαγή.
+  - `outlet`: `"yes"`· `"no"` (προϊόν: σβήνει το meta· παραλλαγή: αποθηκεύει `no`)· `"same"` (μόνο παραλλαγές: σβήνει το meta, "Same as parent")· `""` ή παραλειπόμενο: καμία αλλαγή.
   - `expiration_date`: `YYYY-MM-DD`, `"clear"` (σβήνει), `""` ή παραλειπόμενο: καμία αλλαγή. Μόνο simple και variable προϊόντα.
 - Όλα ή τίποτα: αν έστω ένα στοιχείο είναι άκυρο, `dicha_skroutz_feed_invalid_items` (400) με έναν λόγο ανά στοιχείο και τίποτα δεν αλλάζει. Αν κάθε τιμή είναι ήδη η αποθηκευμένη, `dicha_skroutz_feed_nothing_to_change` (422).
 - Preview: `{ "applied": false, "preview": { "lines": [ { product_id, parent_id, name, field, before, after, read_by_feed } ], "count", "notices", "effect": "The next feed generation writes these values." }, "preview_token", "expires_in": 600, "message" }`. `before`, `after` είναι οι τιμές του meta (`""` = απών). `parent_id` είναι ο γονέας για παραλλαγή, αλλιώς `null`.
@@ -858,7 +858,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 
 ### Specifications (spec 016)
 
-Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product fields**, έβδομη γραμμή **Specifications** (multi-select με όλα τα χαρακτηριστικά, έως 10 επιλογές). Καμία νέα ability: η ρύθμιση διαβάζεται και αλλάζει με τις υπάρχουσες (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`). `get-last-errors`: καμία νέα περιοχή (χαρακτηριστικό χωρίς όρους δεν είναι σφάλμα).
+Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product data**, έβδομη γραμμή **Specifications** (multi-select με όλα τα χαρακτηριστικά, έως 10 επιλογές). Καμία νέα ability: η ρύθμιση διαβάζεται και αλλάζει με τις υπάρχουσες (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`). `get-last-errors`: καμία νέα περιοχή (χαρακτηριστικό χωρίς όρους δεν είναι σφάλμα).
 
 **Ρύθμιση `specifications`** (τύπος `list`, label `Specifications`): πίνακας από slugs χαρακτηριστικών χωρίς `pa_`. Παράδειγμα: `[ "yliko", "availability" ]`. Το `update-setting` δέχεται ολόκληρη τη νέα λίστα (JSON array), έως 10 (τα πρώτα 10 κρατούνται, ένα preview με 11 δείχνει μόνο τα 10)· `[]` την αδειάζει. Περνά από τον ίδιο sanitizer με τη φόρμα. Preview και token όπως σε κάθε ρύθμιση, με ρητό ναι του πελάτη.
 

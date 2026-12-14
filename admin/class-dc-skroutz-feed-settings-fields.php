@@ -53,9 +53,7 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 * Prints the XML Settings section description.
 	 */
 	public function print_skroutz_settings_info(): void {
-		esc_html_e( 'Settings to control the product data for the XML feed.', 'xml-feed-for-skroutz-for-woocommerce' );
-		echo '<br>';
-		esc_html_e( 'Do NOT use the same attribute in multiple fields, for example in both Color and Size.', 'xml-feed-for-skroutz-for-woocommerce' );
+		esc_html_e( 'Choose which product information appears on the XML feed.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 
@@ -102,6 +100,9 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 				</optgroup>
 			<?php endif; ?>
 		</select>
+		<p class="desc">
+			<?php esc_html_e( 'Select the manufacturer source. A product attribute or data from a compatible plugin.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+		</p>
 		<?php
 	}
 
@@ -125,6 +126,9 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 				<?php endforeach; ?>
 			</optgroup>
 		</select>
+		<p class="desc">
+			<?php esc_html_e( 'Select all color-related attributes.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+		</p>
 		<?php
 	}
 
@@ -187,7 +191,7 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 			<?php endforeach; ?>
 		</select>
 		<p class="desc">
-			<?php echo wp_kses_post( __( 'If you are not sure what to choose, consult <a href="https://developer.skroutz.gr/el/feedspec/#availability" target="_blank">Skroutz instructions</a>.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
+			<?php echo wp_kses_post( __( 'Used for products without their own availability. Not sure? See <a href="https://developer.skroutz.gr/el/feedspec/#availability" target="_blank">Skroutz instructions</a>.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
 		</p>
 		<?php
 	}
@@ -202,7 +206,7 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 		?>
 		<label for="dicha_skroutz_feed_include_backorders">
 			<input type="checkbox" id="dicha_skroutz_feed_include_backorders" name="dicha_skroutz_feed_include_backorders" value="yes"<?php checked( 'yes', $dicha_skroutz_feed_include_backorders ); ?>>
-			<?php esc_html_e( 'Include products on backorder in XML.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Include products on backorder in the feed.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</label>
 		<?php
 	}
@@ -254,7 +258,7 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 			<?php endif; ?>
 		</select>
 		<p class="desc">
-			<?php echo wp_kses_post( __( 'These attributes will be added to XML product name (if not included already).', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
+			<?php echo wp_kses_post( __( 'Their values are added to the product name in the feed, unless the name already contains them.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
 		</p>
 		<?php
 	}
@@ -294,9 +298,9 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 		<input id="dicha_skroutz_feed_global_markup" name="dicha_skroutz_feed_global_markup" type="number"
 		       min="0" step="0.01" value="<?php echo esc_attr( $dicha_skroutz_feed_global_markup ); ?>" />
 		<p class="desc">
-			<?php esc_html_e( 'The product prices in the XML feed will be increased by this percentage.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Raises the prices in the feed by this percentage.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<br>
-			<?php esc_html_e( 'Note: The products with an assigned "Skroutz Price" in their product data will not be affected by this increase.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Note: Products with their own Skroutz Price are not affected.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php
 	}
@@ -312,9 +316,9 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 		?>
 		<label for="dicha_skroutz_feed_enable_ean_field">
 			<input type="checkbox" id="dicha_skroutz_feed_enable_ean_field" name="dicha_skroutz_feed_enable_ean_field" value="yes"<?php checked( 'yes', $dicha_skroutz_feed_enable_ean_field ); ?>>
-			<?php esc_html_e( 'Add new field for inserting the EAN/Barcode info. The field will appear under WooCommerce SKU field.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Adds an EAN/Barcode field to each product, under the SKU.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<?php if ( ! wc_string_to_bool( $dicha_skroutz_feed_enable_ean_field ) && version_compare( $this->woo_version, '9.2', '>=' ) ) : ?>
-				<br><?php esc_html_e( 'We suggest keeping this unchecked. Use the new native WooCommerce field called "GTIN, UPC, EAN, or ISBN" which is located under the "SKU" field.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+				<br><?php esc_html_e( 'We suggest leaving this off and using WooCommerce\'s own "GTIN, UPC, EAN, or ISBN" field instead.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<?php endif; ?>
 		</label>
 		<?php
@@ -352,6 +356,11 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 			<?php endforeach; ?>
 			<?php $this->print_missing_selected_terms( 'product_cat', $selected_terms, $terms ); ?>
 		</select>
+		<p class="desc">
+			<?php esc_html_e( 'Exclude: these products are left out.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<br>
+			<?php esc_html_e( 'Include: only these products are included.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+		</p>
 		<?php
 	}
 
@@ -387,6 +396,11 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 			<?php endforeach; ?>
 			<?php $this->print_missing_selected_terms( 'product_tag', $selected_terms, $terms ); ?>
 		</select>
+		<p class="desc">
+			<?php esc_html_e( 'Exclude: these products are left out.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<br>
+			<?php esc_html_e( 'Include: only these products are included.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+		</p>
 		<?php
 	}
 

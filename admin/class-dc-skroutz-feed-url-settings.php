@@ -96,7 +96,7 @@ class Dicha_Skroutz_Feed_Url_Settings {
 			$this->print_button_form(
 				self::ACTION_NEW_KEY,
 				__( 'Change the private URL', 'xml-feed-for-skroutz-for-woocommerce' ),
-				__( 'Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it?', 'xml-feed-for-skroutz-for-woocommerce' ),
+				__( 'Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it now?', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'button'
 			);
 		} elseif ( $is_on && ! $by_filter && ! Dicha_Skroutz_Feed_Folder::private_file_exists() ) {
@@ -108,13 +108,13 @@ class Dicha_Skroutz_Feed_Url_Settings {
 			$this->print_button_form(
 				self::ACTION_NEW_KEY,
 				__( 'Change the private URL', 'xml-feed-for-skroutz-for-woocommerce' ),
-				__( 'The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?', 'xml-feed-for-skroutz-for-woocommerce' ),
+				__( 'The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it now?', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'button'
 			);
 		} elseif ( $by_filter ) {
 			$this->print_text( __( 'A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added.', 'xml-feed-for-skroutz-for-woocommerce' ) );
 		} else {
-			$this->print_text( __( 'Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below.', 'xml-feed-for-skroutz-for-woocommerce' ) );
+			$this->print_text( __( 'Anyone who guesses this URL can read the feed. You can turn on a private URL below.', 'xml-feed-for-skroutz-for-woocommerce' ) );
 		}
 	}
 
@@ -268,7 +268,7 @@ class Dicha_Skroutz_Feed_Url_Settings {
 	private function print_old_files_warning( array $kept ): void {
 		?>
 		<div class="notice notice-warning inline">
-			<p><?php esc_html_e( 'The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></p>
+			<p><?php esc_html_e( 'The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above, and when all of them read it, remove the old URL.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></p>
 			<ul>
 				<?php foreach ( $kept as $name ) : ?>
 					<li><code><?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_xml_file_url( $name ) ); ?></code></li>
@@ -279,7 +279,7 @@ class Dicha_Skroutz_Feed_Url_Settings {
 		$this->print_button_form(
 			self::ACTION_REMOVE,
 			__( 'Remove the old URL', 'xml-feed-for-skroutz-for-woocommerce' ),
-			__( 'Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?', 'xml-feed-for-skroutz-for-woocommerce' ),
+			__( 'Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it now?', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'button button-primary'
 		);
 	}

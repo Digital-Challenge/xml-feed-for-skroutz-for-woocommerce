@@ -5,3 +5,7 @@
 	font-family: dashicons;
 	content: '\f463';
 }
+
+.woocommerce_options_panel#dicha_export_feeds_settings_product_data input[type="date"] {
+	float: left;
+}

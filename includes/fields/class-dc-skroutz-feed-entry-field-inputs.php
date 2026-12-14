@@ -22,7 +22,7 @@ class Dicha_Skroutz_Feed_Entry_Field_Inputs {
 	 *
 	 * @var array<string, bool>|null
 	 */
-	private $plugin_fields = null;
+	private ?array $plugin_fields = null;
 
 	/**
 	 * Prints the Outlet checkbox and the Expiration Date input of the Export Feeds panel.
@@ -40,7 +40,7 @@ class Dicha_Skroutz_Feed_Entry_Field_Inputs {
 			woocommerce_wp_checkbox( [
 				'id'            => self::OUTLET_META,
 				'label'         => __( 'Skroutz outlet', 'xml-feed-for-skroutz-for-woocommerce' ),
-				'description'   => __( 'The product is an outlet product: the feed writes Outlet Y.', 'xml-feed-for-skroutz-for-woocommerce' ),
+				'description'   => __( 'This product is sold as outlet.', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'cbvalue'       => 'yes',
 				'value'         => get_post_meta( $product_id, self::OUTLET_META, true ),
 			] );
@@ -51,9 +51,9 @@ class Dicha_Skroutz_Feed_Entry_Field_Inputs {
 				'id'          => self::DATE_META,
 				'label'       => __( 'Expiration date', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'type'        => 'date',
-				'class'       => 'short',
+				'class'       => 'form-row-full',
 				'desc_tip'    => true,
-				'description' => __( 'The date the product expires, for the feed (Expiration Date).', 'xml-feed-for-skroutz-for-woocommerce' ),
+				'description' => __( 'The product\'s expiry date, sent to Skroutz.', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'value'       => get_post_meta( $product_id, self::DATE_META, true ),
 			] );
 		}
@@ -76,7 +76,7 @@ class Dicha_Skroutz_Feed_Entry_Field_Inputs {
 			'name'          => "variable_dicha_skroutz_feed_is_outlet[$loop]",
 			'label'         => __( 'Skroutz outlet', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'options'       => [
-				''    => __( 'Same as the product', 'xml-feed-for-skroutz-for-woocommerce' ),
+				''    => __( 'Same as parent', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'yes' => __( 'Yes', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'no'  => __( 'No', 'xml-feed-for-skroutz-for-woocommerce' ),
 			],

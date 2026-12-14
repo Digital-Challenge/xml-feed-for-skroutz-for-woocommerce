@@ -28,7 +28,7 @@
 ### Ρύθμιση
 
 1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**.
-2. Στο **WP Cron Schedule** διάλεξε κάθε πόσες ώρες θα ανανεώνεται το feed ("Every 1 hour" ... "Every 24 hours"). Στο πεδίο λεπτών βάλε έναν αριθμό από 0 έως 59 (προτείνονται 45 έως 55). Αν θα χρησιμοποιήσεις server cron, διάλεξε "No WP Cron".
+2. Στο **WP Cron Schedule** διάλεξε κάθε πόσες ώρες θα ανανεώνεται το feed ("Every 1 hour" ... "Every 24 hours"). Στο πεδίο λεπτών βάλε έναν αριθμό από 0 έως 59 (προτείνονται 45 έως 55, ώστε το feed να είναι έτοιμο όταν το διαβάζει το Skroutz). Η ώρα μετράει σε UTC: με 45, η πρώτη ανανέωση ξεκινά στις 00:45 UTC και μετά κάθε τόσες ώρες όσες διάλεξες. Σε κατάστημα με μεγάλο κατάλογο προϊόντων διάλεξε "No WP Cron" και βάλε server cron, γιατί το WP Cron τρέχει μόνο όταν κάποιος επισκεφθεί το site και δεν είναι αξιόπιστο.
 3. Στο **Manufacturer** διάλεξε από ποιο χαρακτηριστικό (ή μάρκα) παίρνεται ο κατασκευαστής. Αν δεν υπάρχει, μπαίνει "OEM".
 4. Στα **Color** και **Sizes for Variations** διάλεξε τα χαρακτηριστικά χρώματος και μεγέθους. Μην βάλεις το ίδιο χαρακτηριστικό σε δύο πεδία. Στα μεγέθη διάλεξε μόνο όσα δημιουργούν παραλλαγές μεγέθους.
 5. Στο **Default Availability** διάλεξε την προεπιλεγμένη διαθεσιμότητα για όλα τα προϊόντα.
@@ -43,27 +43,27 @@
 
 | Ρύθμιση | Τι κάνει |
 |---|---|
-| WP Cron Schedule | Κάθε πόσες ώρες ανανεώνεται το feed και ποιο λεπτό ξεκινά. "No WP Cron" σημαίνει ότι δεν ανανεώνεται μόνο του και χρειάζεται server cron. |
+| WP Cron Schedule | Κάθε πόσες ώρες ανανεώνεται το feed και ποιο λεπτό ξεκινά (ώρα UTC). "No WP Cron" σημαίνει ότι δεν ανανεώνεται μόνο του και χρειάζεται server cron. Προτείνεται για καταστήματα με μεγάλο κατάλογο. |
 | Manufacturer | Από πού παίρνεται ο κατασκευαστής (χαρακτηριστικό, WooCommerce Brands ή άλλο πρόσθετο μαρκών). |
 | Color | Χαρακτηριστικά που δίνουν το χρώμα. |
 | Sizes for Variations | Χαρακτηριστικά που δίνουν παραλλαγές μεγέθους. |
 | Default size if missing | Βάζει "One Size" όταν λείπει το μέγεθος. |
 | Default Availability | Η διαθεσιμότητα που ισχύει όταν το προϊόν δεν έχει δική του. |
 | Include products on backorder | Βάζει στο feed και τα προϊόντα σε backorder. |
-| Attributes in Product name | Χαρακτηριστικά που προστίθενται στον τίτλο του προϊόντος στο feed. |
+| Attributes in Product name | Χαρακτηριστικά που οι τιμές τους προστίθενται στον τίτλο του προϊόντος στο feed, εκτός αν ο τίτλος τις περιέχει ήδη. |
 | Description to display | Χρήση "Short description" ή "Description" (αν η μία είναι κενή, χρησιμοποιείται η άλλη). |
 | Global Price Increase (%) | Ποσοστό αύξησης σε όλες τις τιμές του feed (αριθμός 0 ή μεγαλύτερος). Δεν επηρεάζει προϊόντα με δική τους "Skroutz Price". |
 | EAN/Barcode field | Προσθέτει δικό του πεδίο EAN. Προτείνεται να μένει ανενεργό και να χρησιμοποιείς το πεδίο "GTIN, UPC, EAN, or ISBN" του WooCommerce. |
-| Product categories filter, Product tags filter | Περιορίζει ποια προϊόντα μπαίνουν στο feed. |
+| Product categories filter, Product tags filter | Περιορίζει ποια προϊόντα μπαίνουν στο feed. "Exclude": τα προϊόντα των κατηγοριών (ή ετικετών) που διάλεξες μένουν έξω. "Include": μπαίνουν μόνο αυτά. |
 | Fixed Shipping Cost, Free Shipping over | Σταθερό κόστος αποστολής και ποσό από το οποίο η αποστολή είναι δωρεάν (αριθμοί 0 ή μεγαλύτεροι). |
 | Log level | "No logging", "Basic logging" ή "Full logging". Το Basic γράφει όλες τις δημιουργίες της ημέρας σε ένα αρχείο καταγραφής. Το Full γράφει ένα αρχείο για κάθε δημιουργία και δείχνει και τα προϊόντα με πρόβλημα. |
-| Enable Generation Monitor, Email Address to Notify | Ειδοποίηση στο email σου αν το feed δεν ανανεωθεί για πάνω από 4 ώρες. |
+| Enable Generation Monitor, Email Address to Notify | Ειδοποίηση στο email σου αν το feed δεν ανανεωθεί για πάνω από 4 ώρες. Το όριο των 4 ωρών αλλάζει μόνο με κώδικα, από developer (βλ. οδηγίες για developers). |
 
 ### Καθημερινή χρήση
 
 **Ανανέωση με το χέρι.** Στο **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **XML Feed Tools**, πάτα **Update XML feed** (την πρώτη φορά λέγεται **Create XML feed**). Το κουμπί είναι μόνο για διαχειριστές. Όταν τελειώσει, βλέπεις "XML feed was generated successfully!" και συνδέσμο **View XML**.
 
-**Διαθεσιμότητα ανά προϊόν.** Στην επεξεργασία προϊόντος, καρτέλα **Export Feeds**, πεδίο **Skroutz/BestPrice Availability**. Η επιλογή "Default availability" παίρνει την τιμή από τις ρυθμίσεις. Το ίδιο πεδίο υπάρχει στις παραλλαγές, στη γρήγορη επεξεργασία και στη μαζική επεξεργασία. Η λίστα προϊόντων έχει στήλη **Skroutz availability** και φίλτρο.
+**Διαθεσιμότητα ανά προϊόν.** Στην επεξεργασία προϊόντος, καρτέλα **Export Feeds**, πεδίο **Skroutz Availability**. Η επιλογή "Default availability" παίρνει την τιμή από τις ρυθμίσεις. Το ίδιο πεδίο υπάρχει στις παραλλαγές, στη γρήγορη επεξεργασία και στη μαζική επεξεργασία. Η λίστα προϊόντων έχει στήλη **Skroutz availability** και φίλτρο.
 
 **Τιμή και EAN ανά προϊόν.** Το πεδίο **Skroutz Price** (δίπλα στην τιμή) αντικαθιστά την τιμή στο feed. Το **EAN/Barcode** είναι κάτω από το SKU, αν το έχεις ενεργοποιήσει.
 
@@ -136,8 +136,8 @@
 | Όνομα | Τι κάνει |
 |---|---|
 | Use a private feed URL | Δίνει στο όνομα του feed ένα τυχαίο κομμάτι. Δεν γυρνά πίσω από τη σελίδα. Η ενότητα **Feed URL** φεύγει μετά την ενεργοποίηση. Αν ένας developer έχει ορίσει το όνομα του αρχείου με κώδικα, η σελίδα το λέει και δεν προσθέτει τυχαίο κομμάτι. |
-| Remove the old URL | Σβήνει το παλιό URL (`skroutz.xml` και το zip του). Το ιδιωτικό URL δεν επηρεάζεται. Πριν σβήσει ρωτά: "Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?". Πάτα OK μόνο αν το έχεις κάνει σε όλους. |
-| Change the private URL | Φτιάχνει νέο τυχαίο κομμάτι. Χρήσιμο όταν το URL διέρρευσε. Το **προηγούμενο URL σταματά αμέσως**. Ρωτά: "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?". Μετά πρέπει να δώσεις το νέο URL ξανά σε όλους. Το κουμπί εμφανίζεται μόνο αφού σβήσεις το παλιό URL. Εμφανίζεται και όταν το ιδιωτικό URL είναι ενεργό αλλά λείπει το τυχαίο κομμάτι (η σελίδα λέει "The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL."): πάτα το για να φτιαχτεί. |
+| Remove the old URL | Σβήνει το παλιό URL (`skroutz.xml` και το zip του). Το ιδιωτικό URL δεν επηρεάζεται. Πριν σβήσει ρωτά: "Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it now?". Πάτα OK μόνο αν το έχεις κάνει σε όλους. |
+| Change the private URL | Φτιάχνει νέο τυχαίο κομμάτι. Χρήσιμο όταν το URL διέρρευσε. Το **προηγούμενο URL σταματά αμέσως**. Ρωτά: "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it now?". Μετά πρέπει να δώσεις το νέο URL ξανά σε όλους. Το κουμπί εμφανίζεται μόνο αφού σβήσεις το παλιό URL. Εμφανίζεται και όταν το ιδιωτικό URL είναι ενεργό αλλά λείπει το τυχαίο κομμάτι (η σελίδα λέει "The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL."): πάτα το για να φτιαχτεί. |
 
 ### Καθημερινή χρήση
 
@@ -152,7 +152,7 @@
 
 | Μήνυμα | Τι σημαίνει | Τι κάνεις |
 |---|---|---|
-| "Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below." | Το feed είναι στο `skroutz.xml`. | Ενεργοποίησε το **Use a private feed URL** αν θέλεις. |
+| "Anyone who guesses this URL can read the feed. You can turn on a private URL below." | Το feed είναι στο `skroutz.xml`. | Ενεργοποίησε το **Use a private feed URL** αν θέλεις. |
 | "The file at this URL is created at the next generation (Update XML feed above)." | Το ιδιωτικό URL δεν έχει ακόμα αρχείο (νέα εγκατάσταση ή server που δεν το έφτιαξε αμέσως). | Πάτα **Update XML feed** και περίμενε το μήνυμα επιτυχίας. Μέχρι τότε το Skroutz συνεχίζει να διαβάζει το παλιό URL. |
 | "The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL." | Το παλιό URL γράφεται ακόμα. Κάτω από το μήνυμα φαίνονται τα παλιά URL. | Άλλαξε το URL παντού και μετά πάτα **Remove the old URL**. |
 | "Only those you give this URL to can read the feed." | Όλα εντάξει: μόνο το ιδιωτικό URL υπάρχει. | Τίποτα. |
@@ -179,7 +179,7 @@
 
 **Γιατί ο βοηθός AI δεν μου δείχνει το URL;** Το τυχαίο κομμάτι είναι η μόνη προστασία του feed. Το βλέπεις μόνο στη σελίδα του πρόσθετου.
 
-## Προαιρετικά πεδία προϊόντος (Optional product fields)
+## Προαιρετικά πεδία προϊόντος (Optional product data)
 
 ### Τι κάνει
 
@@ -196,7 +196,7 @@
 
 ### Ρύθμιση
 
-1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**. Βρες την ενότητα **Optional product fields**, με μία γραμμή για κάθε πεδίο.
+1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**. Βρες την ενότητα **Optional product data**, με μία γραμμή για κάθε πεδίο.
 2. Στη λίστα του πεδίου διάλεξε την πηγή:
    - **Not used**: το πεδίο δεν γράφεται (προεπιλογή).
    - Ένα χαρακτηριστικό από την ομάδα **Product attributes**: παίρνονται τα ονόματα των τιμών του χαρακτηριστικού. Αν το προϊόν έχει περισσότερες από μία, γράφονται χωρισμένες με κόμμα.
@@ -249,7 +249,7 @@
 
 ### Τι κάνει
 
-Στην ενότητα **Optional product fields** υπάρχουν άλλες δύο γραμμές: **Outlet** και **Expiration Date**.
+Στην ενότητα **Optional product data** υπάρχουν άλλες δύο γραμμές: **Outlet** και **Expiration Date**.
 
 - **Outlet**: λες στο Skroutz ότι ένα προϊόν είναι outlet. Στο feed γράφεται `Y`. Σε προϊόν με μεγέθη, κάθε μέγεθος μπορεί να έχει δικό του `Y` ή `N`, όταν διαφέρει από το προϊόν.
 - **Expiration Date**: η ημερομηνία λήξης του προϊόντος (τρόφιμα, καλλυντικά, συμπληρώματα). Γράφεται ως `YYYY-MM-DD`, π.χ. `2026-12-31`.
@@ -268,7 +268,7 @@
 
 ### Ρύθμιση
 
-1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product fields**.
+1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product data**.
 2. Στη γραμμή **Outlet** διάλεξε πηγή:
    - **Not used**: το πεδίο δεν γράφεται (προεπιλογή).
    - **Product tag**: κάτω από τη λίστα εμφανίζεται μία λίστα ετικετών με υπόδειγμα **Choose a tag…**. Γράψε μερικά γράμματα του ονόματος και διάλεξε την ετικέτα. Τα προϊόντα με αυτή την ετικέτα γράφονται ως outlet. Η ετικέτα μετράει μόνο στο ίδιο το προϊόν, όχι στις παραλλαγές του.
@@ -298,7 +298,7 @@
 
 Σε προϊόν με παραλλαγές, κάθε παραλλαγή έχει μια λίστα **Skroutz outlet** με τρεις επιλογές:
 
-- **Same as the product** (προεπιλογή): η παραλλαγή ακολουθεί το προϊόν.
+- **Same as parent** (προεπιλογή): η παραλλαγή ακολουθεί το προϊόν.
 - **Yes**: η παραλλαγή είναι outlet.
 - **No**: η παραλλαγή δεν είναι outlet, ακόμα κι αν το προϊόν είναι.
 
@@ -345,7 +345,7 @@
 
 ### Τι κάνει
 
-Στην ενότητα **Optional product fields** υπάρχει μια ακόμα γραμμή, η **Specifications**. Διαλέγεις ποια χαρακτηριστικά (attributes) των προϊόντων σου θέλεις να δει το Skroutz, π.χ. Υλικό ή Διαθεσιμότητα. Το Skroutz τα κρατά ως επιπλέον πληροφορίες για το προϊόν.
+Στην ενότητα **Optional product data** υπάρχει μια ακόμα γραμμή, η **Specifications**. Διαλέγεις ποια χαρακτηριστικά (attributes) των προϊόντων σου θέλεις να δει το Skroutz, π.χ. Υλικό ή Διαθεσιμότητα. Το Skroutz τα κρατά ως επιπλέον πληροφορίες για το προϊόν.
 
 Κάθε χαρακτηριστικό που διαλέγεις γράφεται στο feed για τα προϊόντα που το έχουν. Το όνομα είναι το όνομα του χαρακτηριστικού, όπως το βλέπεις στο **Προϊόντα → Χαρακτηριστικά**. Η τιμή είναι οι τιμές του προϊόντος, χωρισμένες με κόμμα. Παράδειγμα: `<spec name="Υλικό">Βαμβάκι</spec>`.
 
@@ -367,7 +367,7 @@
 
 ### Ρύθμιση
 
-1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product fields**.
+1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product data**.
 2. Στη γραμμή **Specifications** πάτα στη λίστα και διάλεξε τα χαρακτηριστικά που θέλεις (έως 10). Για να βγάλεις ένα, πάτα το x δίπλα του.
 3. Πάτα **Save Changes**. Βλέπεις "Settings saved.".
 4. Πάτα **Update XML feed** για να φτιαχτεί το νέο αρχείο.

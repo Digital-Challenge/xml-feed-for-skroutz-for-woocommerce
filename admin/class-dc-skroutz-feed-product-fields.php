@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The custom Skroutz/BestPrice fields in the product edit screen and in the variations.
+ * The custom Skroutz fields in the product edit screen and in the variations.
  *
  * @noinspection PhpUnused
  */
@@ -93,10 +93,10 @@ class Dicha_Skroutz_Feed_Product_Fields {
 
 				woocommerce_wp_select( [
 					'id'          => 'dicha_skroutz_feed_custom_availability',
-					'label'       => __( 'Skroutz/BestPrice Availability', 'xml-feed-for-skroutz-for-woocommerce' ),
+					'label'       => __( 'Skroutz Availability', 'xml-feed-for-skroutz-for-woocommerce' ),
 					'class'       => 'form-row-full',
 					'desc_tip'    => true,
-					'description' => __( 'The availability to show in XML feed for Skroutz/BestPrice. If you select the "Default availability" option, the default availability from the plugin\'s settings will be used.', 'xml-feed-for-skroutz-for-woocommerce' ),
+					'description' => __( 'The availability to show in XML feed for Skroutz. If you select the "Default availability" option, the default availability from the plugin\'s settings will be used.', 'xml-feed-for-skroutz-for-woocommerce' ),
 					'options'     => Dicha_Skroutz_Feed_Availability::get_options( true, true ),
 					'value'       => get_post_meta( $post->ID, 'dicha_skroutz_feed_custom_availability', true ),
 				] );
@@ -221,9 +221,9 @@ class Dicha_Skroutz_Feed_Product_Fields {
 		woocommerce_wp_select( [
 			'id'            => "variable_dicha_skroutz_feed_custom_availability_$loop",
 			'name'          => "variable_dicha_skroutz_feed_custom_availability[$loop]",
-			'label'         => __( 'Skroutz/BestPrice Availability', 'xml-feed-for-skroutz-for-woocommerce' ),
+			'label'         => __( 'Skroutz Availability', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'desc_tip'      => true,
-			'description'   => __( 'The availability to show in XML feed for Skroutz/BestPrice. If you select the "Default availability" option, the default availability from the plugin\'s settings will be used.', 'xml-feed-for-skroutz-for-woocommerce' ),
+			'description'   => __( 'The availability to show in XML feed for Skroutz. If you select the "Default availability" option, the default availability from the plugin\'s settings will be used.', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'options'       => Dicha_Skroutz_Feed_Availability::get_options( true, true ),
 			'value'         => get_post_meta( $variation->ID, 'dicha_skroutz_feed_custom_availability', true ),
 			'wrapper_class' => 'form-row form-row-first',

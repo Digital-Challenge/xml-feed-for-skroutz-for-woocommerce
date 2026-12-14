@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Prints the section "Optional product fields" of the settings page: a source select and its inputs per field.
+ * Prints the section "Optional product data" of the settings page: a source select and its inputs per field.
  */
 class Dicha_Skroutz_Feed_Optional_Fields_Form {
 
@@ -37,13 +37,9 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 	 * Prints the description of the section.
 	 */
 	public function print_section_info(): void {
-		esc_html_e( 'A field is written in the feed only for the products that have a value for it. The value is read from the product (for a variable product from the parent product, never from its variations).', 'xml-feed-for-skroutz-for-woocommerce' );
+		esc_html_e( 'Extra information Skroutz accepts for some categories, such as fashion and books. Each field is sent only for products that have a value.', 'xml-feed-for-skroutz-for-woocommerce' );
 		echo '<br>';
-		esc_html_e( 'Use an attribute that no other field uses, and not one that is used for variations.', 'xml-feed-for-skroutz-for-woocommerce' );
-		echo '<br>';
-		esc_html_e( 'Outlet is also read from each variation, whose own value comes first; Expiration Date only from the product.', 'xml-feed-for-skroutz-for-woocommerce' );
-		echo '<br>';
-		esc_html_e( 'Specifications also read the attributes used for variations: each entry gets the value of its own variations.', 'xml-feed-for-skroutz-for-woocommerce' );
+		esc_html_e( 'Choose an attribute that no other field uses and that is not used for variations.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**
@@ -124,7 +120,7 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			<?php if ( $has_text ) : ?>
 				<p class="dicha-skroutz-optional-text">
 					<input type="text" id="<?php echo esc_attr( $option ); ?>_text" name="<?php echo esc_attr( $option ); ?>[text]" value="<?php echo esc_attr( $config['text'] ); ?>" maxlength="<?php echo esc_attr( (string) $definition['max'] ); ?>" class="dicha-skroutz-optional-input" placeholder="<?php esc_attr_e( 'Fixed text, e.g. Greece', 'xml-feed-for-skroutz-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr( $text_aria ); ?>" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
-					<span class="description"><?php esc_html_e( 'Written for every product when the source is Fixed text, and for the products that have no value from the attribute or the custom field otherwise.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></span>
+					<span class="description"><?php esc_html_e( 'With Fixed text, every product gets this value. With an attribute or custom field, it is used only for products without a value of their own.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></span>
 				</p>
 			<?php endif; ?>
 			<p class="desc">
@@ -177,10 +173,9 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			<p class="desc">
 				<?php
 				printf(
-					/* translators: 1: the maximum number of attributes, 2: an example of a specification in the feed. */
-					esc_html__( 'Up to %1$s attributes. Each chosen attribute is written for the products that have it, its name as the name and its values joined with commas as the value, e.g. %2$s. It is not repeated where its value goes to its own field (Manufacturer, Color, Size or a field above). An attribute used for variations gives each entry its own value.', 'xml-feed-for-skroutz-for-woocommerce' ),
-					esc_html( (string) Dicha_Skroutz_Feed_Specifications::MAX_CHOSEN ),
-					'<code>' . esc_html( '<spec name="Υλικό">Βαμβάκι</spec>' ) . '</code>'
+					/* translators: %s: the maximum number of attributes. */
+					esc_html__( 'Up to %s attributes, sent to Skroutz as product specifications (for example Material: Cotton). An attribute already sent in another field, such as Color, is not sent twice.', 'xml-feed-for-skroutz-for-woocommerce' ),
+					esc_html( (string) Dicha_Skroutz_Feed_Specifications::MAX_CHOSEN )
 				);
 				?>
 			</p>
@@ -247,10 +242,10 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 	private function entry_description( string $field ): string {
 
 		if ( 'outlet' === $field ) {
-			return __( 'Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. An entry (a group of variations) is outlet when all its variations say so, not outlet when all say not, else as its product.', 'xml-feed-for-skroutz-for-woocommerce' );
+			return __( 'Marks which products are sold as outlet. A custom field should contain Yes or No (Ναι / Όχι, and Y/N also work).', 'xml-feed-for-skroutz-for-woocommerce' );
 		}
 
-		return __( 'Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY/MM/DD, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, YYYY-MM-DD HH:MM:SS and a Unix time. Any other value is written as it is, with a warning.', 'xml-feed-for-skroutz-for-woocommerce' );
+		return __( 'Example: 2026-12-31. Common date formats such as 31/12/2026 are also recognized.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**
@@ -262,8 +257,8 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 
 		$examples = [
 			'season'            => 'SS26',
-			'size_fit'          => 'regular',
-			'author'            => 'J.K. Rowling',
+			'size_fit'          => 'Regular',
+			'author'            => 'Tom Robbins',
 			'country_of_origin' => 'Greece',
 		];
 

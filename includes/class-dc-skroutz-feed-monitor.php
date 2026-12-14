@@ -207,7 +207,7 @@ class Dicha_Skroutz_Feed_Monitor {
 	 */
 	private function get_max_seconds_allowed_not_generated(): float {
 
-		$max_hours_allowed = apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
+		$max_hours_allowed = (float) apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
 
 		return floor( $max_hours_allowed * HOUR_IN_SECONDS );
 	}
