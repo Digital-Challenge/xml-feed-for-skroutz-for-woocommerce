@@ -400,7 +400,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	public function skroutz_get_price( WC_Product $product ) {
 
 		$global_markup         = $this->options['global_markup'];
-		$product_skroutz_price = max( 0.0, $product->get_meta( Dicha_Skroutz_Feed_Product_Fields::PRICE_META ) );
+		$product_skroutz_price = Dicha_Skroutz_Feed_Product_Fields::skroutz_price( $product );
 
 		if ( ! empty( $product_skroutz_price ) ) {
 			$price_incl_tax = wc_get_price_including_tax( $product, [ 'price' => $product_skroutz_price ] );

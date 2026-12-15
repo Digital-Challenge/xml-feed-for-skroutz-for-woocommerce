@@ -31,6 +31,11 @@ each section.
   (default `minimal`), `Last_Run::record()` the one writer of the last run. Left for a separate `fix:` if Theo wants it:
   `product-checks:172` casts the Skroutz price to float, the feed (`data-helper`, `creator`) does not (spec 023, Out of scope).
   This ends the series 019 to 023.
+- **Skroutz price read (Theo, 2026-12-15, PR #34, `fix:` found in spec 023):** the explainer follows the feed. One read
+  `Dicha_Skroutz_Feed_Product_Fields::skroutz_price()` (`max( 0.0, meta )`, the feed's expression, no cast) serves
+  `Data_Helper::skroutz_get_price()`, the creator's variation check and `Product_Checks::price()`. On PHP 8 a meta text that
+  does not start with a number (`abc`, `€12`) is a Skroutz price of 0 (feed error 30) for both; on PHP 7.4 both fall back to
+  the shop price. A meta `12,50` reads as 12 in both (not changed).
 - **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities
   return (DCP-019, DCP-020 code, never edited here); every custom ability and reader of this plugin writes `+00:00`
   (`gmdate( 'c' )`).

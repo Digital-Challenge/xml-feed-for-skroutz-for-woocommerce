@@ -1133,7 +1133,7 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 			else {
 				// detect if "skroutz price" exists at least on one group variation (sufficient to trigger parent price recalculation)
-				if ( ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( Dicha_Skroutz_Feed_Product_Fields::PRICE_META ) ) > 0 ) {
+				if ( ! $variations_have_skroutz_price && Dicha_Skroutz_Feed_Product_Fields::skroutz_price( $variation ) > 0 ) {
 					$variations_have_skroutz_price = true;
 				}
 

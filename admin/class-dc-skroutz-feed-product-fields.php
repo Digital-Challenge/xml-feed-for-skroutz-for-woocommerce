@@ -25,6 +25,20 @@ class Dicha_Skroutz_Feed_Product_Fields {
 	const DATE_META = 'dicha_skroutz_feed_expiry_date';
 
 	/**
+	 * The raw Skroutz price of a product, as the feed reads it: the meta, never below 0.
+	 *
+	 * Meta text that does not start with a number comes back as it is (PHP 8 `max()`), and the feed
+	 * then treats it as a Skroutz price that computes to 0.
+	 *
+	 * @param WC_Product $product The product.
+	 *
+	 * @return float|string
+	 */
+	public static function skroutz_price( WC_Product $product ) {
+		return max( 0.0, $product->get_meta( self::PRICE_META ) );
+	}
+
+	/**
 	 * The meta key of each field.
 	 */
 	const META_KEYS = [
