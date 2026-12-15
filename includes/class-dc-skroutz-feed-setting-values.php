@@ -57,15 +57,6 @@ class Dicha_Skroutz_Feed_Setting_Values {
 	];
 
 	/**
-	 * Brand taxonomy => [ value, name ] (the settings form offers them for the manufacturer and the title).
-	 */
-	const BRAND_TAXONOMIES = [
-		'pwb-brand'          => [ 'pwb-brand', 'Perfect Brands for WooCommerce' ],
-		'yith_product_brand' => [ 'yith_product_brand', 'YITH Brands Add-On' ],
-		'product_brand'      => [ 'woo__product_brand', 'WooCommerce Brands' ],
-	];
-
-	/**
 	 * Terms of the call by id: [ name, parent ].
 	 *
 	 * @var array<int, array{0: string, 1: int}>
@@ -393,18 +384,11 @@ class Dicha_Skroutz_Feed_Setting_Values {
 	 * @return array<string, string>
 	 */
 	private function choices( string $setting ): array {
-		$choices = [];
-		$rows    = wc_get_attribute_taxonomies();
-		foreach ( is_array( $rows ) ? $rows : [] as $row ) {
-			$choices[ (string) $row->attribute_name ] = wp_specialchars_decode( (string) $row->attribute_label, ENT_QUOTES );
-		}
+		$choices = Dicha_Skroutz_Feed_Attributes::labels();
 
 		if ( in_array( $setting, [ 'manufacturer', 'title_attributes' ], true ) ) {
-			$registered = get_object_taxonomies( 'product' );
-			foreach ( self::BRAND_TAXONOMIES as $taxonomy => $brand ) {
-				if ( is_array( $registered ) && in_array( $taxonomy, $registered, true ) ) {
-					$choices[ $brand[0] ] = $brand[1];
-				}
+			foreach ( Dicha_Skroutz_Feed_Brands::choices() as $value => $name ) {
+				$choices[ $value ] = $name;
 			}
 		}
 

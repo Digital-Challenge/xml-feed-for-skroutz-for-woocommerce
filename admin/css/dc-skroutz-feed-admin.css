@@ -45,3 +45,7 @@
 .dicha-skroutz-optional-field .dicha-skroutz-optional-tag select {
 	width: 100%;
 }
+
+.wp-core-ui select.dicha-skroutz-incl-excl-mode {
+	vertical-align: top;
+}

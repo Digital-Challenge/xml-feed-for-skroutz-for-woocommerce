@@ -67,6 +67,42 @@ class Dicha_Skroutz_Feed_Attributes {
 	}
 
 	/**
+	 * The attribute labels of the shop: name without pa_ => label, decoded (escape it at output).
+	 * WooCommerce caches the query, so nothing is cached here.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function labels(): array {
+		$labels = [];
+		$rows   = wc_get_attribute_taxonomies();
+		foreach ( is_array( $rows ) ? $rows : [] as $row ) {
+			if ( is_object( $row ) && isset( $row->attribute_name, $row->attribute_label ) ) {
+				$labels[ (string) $row->attribute_name ] = wp_specialchars_decode( (string) $row->attribute_label, ENT_QUOTES );
+			}
+		}
+
+		return $labels;
+	}
+
+	/**
+	 * The term names of a product for one taxonomy: slug => decoded name, in WooCommerce's order.
+	 *
+	 * @param int    $product_id The product id.
+	 * @param string $taxonomy   The taxonomy (pa_...).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function term_names( int $product_id, string $taxonomy ): array {
+		$names = [];
+		$terms = wc_get_object_terms( $product_id, $taxonomy );
+		foreach ( is_array( $terms ) ? $terms : [] as $term ) {
+			$names[ (string) $term->slug ] = wp_specialchars_decode( (string) $term->name, ENT_QUOTES );
+		}
+
+		return $names;
+	}
+
+	/**
 	 * The size attributes that make size variations for a product.
 	 *
 	 * @param WC_Product $product   The product.

@@ -273,10 +273,7 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 	private function attributes(): array {
 
 		if ( null === $this->attributes ) {
-			$this->attributes = [];
-			foreach ( wc_get_attribute_taxonomies() as $taxonomy ) {
-				$this->attributes[ (string) $taxonomy->attribute_name ] = (string) $taxonomy->attribute_label;
-			}
+			$this->attributes = Dicha_Skroutz_Feed_Attributes::labels();
 		}
 
 		return $this->attributes;

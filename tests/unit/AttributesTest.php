@@ -125,4 +125,67 @@ class AttributesTest extends Dicha_Skroutz_Feed_Test_Case {
 			Dicha_Skroutz_Feed_Attributes::any_size_or_color( [ 'pa_size' => 'm', 'pa_color' => 'red', 'pa_material' => '' ], [ 'pa_size' ], [ 'pa_color' ], [] )
 		);
 	}
+
+	/**
+	 * Kind: logic. labels() decodes the stored label, skips a row without one and reads WooCommerce on each call.
+	 */
+	public function test_labels_decode_skip_a_broken_row_and_keep_no_cache(): void {
+		$calls = 0;
+		Functions\when( 'wp_specialchars_decode' )->alias( 'htmlspecialchars_decode' );
+		Functions\when( 'wc_get_attribute_taxonomies' )->alias(
+			function () use ( &$calls ) {
+				++$calls;
+
+				return [
+					(object) [
+						'attribute_name'  => 'yliko',
+						'attribute_label' => 'Dolce &amp; G',
+					],
+					(object) [ 'attribute_name' => 'broken' ],
+					(object) [
+						'attribute_name'  => 'tom',
+						'attribute_label' => 'Tom&#039;s',
+					],
+				];
+			}
+		);
+
+		$expected = [
+			'yliko' => 'Dolce & G',
+			'tom'   => "Tom's",
+		];
+		$this->assertSame( $expected, Dicha_Skroutz_Feed_Attributes::labels() );
+		$this->assertSame( $expected, Dicha_Skroutz_Feed_Attributes::labels() );
+		$this->assertSame( 2, $calls );
+	}
+
+	/**
+	 * Kind: logic. term_names() gives slug => decoded name in WooCommerce's order, and [] without terms.
+	 */
+	public function test_term_names_gives_slug_to_decoded_name_in_order(): void {
+		Functions\when( 'wp_specialchars_decode' )->alias( 'htmlspecialchars_decode' );
+		Functions\when( 'wc_get_object_terms' )->alias(
+			static function ( $id, $taxonomy ) {
+				return 'pa_yliko' === $taxonomy ? [
+					(object) [
+						'slug' => 'xylo',
+						'name' => 'Ξύλο',
+					],
+					(object) [
+						'slug' => 'metallo',
+						'name' => 'A &amp; B',
+					],
+				] : [];
+			}
+		);
+
+		$this->assertSame(
+			[
+				'xylo'    => 'Ξύλο',
+				'metallo' => 'A & B',
+			],
+			Dicha_Skroutz_Feed_Attributes::term_names( 5, 'pa_yliko' )
+		);
+		$this->assertSame( [], Dicha_Skroutz_Feed_Attributes::term_names( 5, 'pa_none' ) );
+	}
 }

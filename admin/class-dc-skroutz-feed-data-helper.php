@@ -121,18 +121,11 @@ class Dicha_Skroutz_Feed_Data_Helper {
 				return $wc_attribute->get_terms();
 			}, $attributes_to_add );
 
-			// Add support for custom taxonomies
-			if ( in_array( 'pa_woo__product_brand', $allowed_taxonomies_in_title ) ) {
-				// Support for native WooCommerce Brands
-				$terms_to_add = array_merge( $terms_to_add, [ 'woo__product_brand' => $this->get_wc_brands_native( $product ) ] );
-			}
-			if ( in_array( 'pa_yith_product_brand', $allowed_taxonomies_in_title ) ) {
-				// Support for YITH Brands Add-On
-				$terms_to_add = array_merge( $terms_to_add, [ 'yith_product_brand' => $this->get_yith_brands_terms( $product ) ] );
-			}
-			if ( in_array( 'pa_pwb-brand', $allowed_taxonomies_in_title ) ) {
-				// Support for Perfect Brands for WooCommerce
-				$terms_to_add = array_merge( $terms_to_add, [ 'pwb-brand' => $this->get_perfect_brands_terms( $product ) ] );
+			// Brands: appended in the order WooCommerce, YITH, Perfect Brands (the reverse of the table), whatever the order of the setting.
+			foreach ( array_reverse( Dicha_Skroutz_Feed_Brands::TAXONOMIES, true ) as $brand_value => $brand ) {
+				if ( in_array( 'pa_' . $brand_value, $allowed_taxonomies_in_title, true ) ) {
+					$terms_to_add = array_merge( $terms_to_add, [ $brand_value => Dicha_Skroutz_Feed_Brands::terms( $product, 'pa_' . $brand_value ) ] );
+				}
 			}
 		}
 
@@ -473,17 +466,10 @@ class Dicha_Skroutz_Feed_Data_Helper {
 
 			foreach ( $this->options['manufacturer'] as $manufacturer_attribute ) {
 
-				if ( 'pa_woo__product_brand' === $manufacturer_attribute ) {
-					// Support for native WooCommerce Brands taxonomy
-					$manufacturer_name = implode( ', ', wp_list_pluck( $this->get_wc_brands_native( $product ), 'name' ) );
-				}
-				elseif ( 'pa_yith_product_brand' === $manufacturer_attribute ) {
-					// Support for YITH Brands Add-On
-					$manufacturer_name = implode( ', ', wp_list_pluck( $this->get_yith_brands_terms( $product ), 'name' ) );
-				}
-				elseif ( 'pa_pwb-brand' === $manufacturer_attribute ) {
-					// Support for Perfect Brands for WooCommerce
-					$manufacturer_name = implode( ', ', wp_list_pluck( $this->get_perfect_brands_terms( $product ), 'name' ) );
+				$brand_terms = Dicha_Skroutz_Feed_Brands::terms( $product, (string) $manufacturer_attribute );
+
+				if ( null !== $brand_terms ) {
+					$manufacturer_name = implode( ', ', wp_list_pluck( $brand_terms, 'name' ) );
 				}
 				else {
 					// Get regular attribute value
@@ -499,69 +485,6 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		}
 
 		return apply_filters( 'dicha_skroutz_feed_custom_manufacturer', $manufacturer, $product, $this->options['manufacturer'], $this->feed_type );
-	}
-
-
-	/**
-	 * Retrieves the native WooCommerce product brands associated with a given product.
-	 *
-	 * @param WC_Product $product The product.
-	 *
-	 * @return array A WP_Term[] array with product brand term objects or an empty array if no brands are found or an error occurs.
-	 */
-	private function get_wc_brands_native( WC_Product $product ): array {
-
-		$wc_brands = get_the_terms( $product->get_id(), 'product_brand' );
-
-		if ( empty( $wc_brands ) || is_wp_error( $wc_brands ) ) {
-			return [];
-		}
-
-		return $wc_brands;
-	}
-
-
-	/**
-	 * Retrieves the terms associated with the Perfect Brands plugin 'pwb-brand' taxonomy for a given product.
-	 *
-	 * @param WC_Product $product The WooCommerce product object.
-	 *
-	 * @return array A WP_Term[] array representing the brands associated with the product,
-	 *               or an empty array if no brands are found or there is an error.
-	 */
-	private function get_perfect_brands_terms( WC_Product $product ): array {
-
-		$brands = get_the_terms( $product->get_id(), 'pwb-brand' );
-
-		if ( empty( $brands ) || is_wp_error( $brands ) ) {
-			return [];
-		}
-
-		return $brands;
-	}
-
-
-	/**
-	 * Retrieves the terms associated with the YITH Brands Add-On plugin 'yith_product_brand' taxonomy for a given product.
-	 *
-	 * @param WC_Product $product The WooCommerce product object.
-	 *
-	 * @return array A WP_Term[] array representing the brands associated with the product,
-	 *               or an empty array if no brands are found or there is an error.
-	 */
-	private function get_yith_brands_terms( WC_Product $product ): array {
-
-		if ( ! class_exists( 'YITH_WCBR', false ) ) {
-			return [];
-		}
-
-		$brands = get_the_terms( $product->get_id(), YITH_WCBR::$brands_taxonomy );
-
-		if ( empty( $brands ) || is_wp_error( $brands ) ) {
-			return [];
-		}
-
-		return $brands;
 	}
 
 
@@ -680,32 +603,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 			}
 			elseif ( 'variation' === $product_type ) {
 
-				$variation_colors = [];
-
-				// if a variation has multiple size attributes, keep all of them and separate with "/"
-				foreach ( $this->options['color'] as $color_attribute ) {
-
-					$color_value = $product->get_attribute( $color_attribute );
-
-					/**
-					 * Mod for greek (non-english) slugs.
-					 *
-					 * WC_Product_Variation::get_attribute() works differently from WC_Product::get_attribute()
-					 * because it returns the option slug for attributes with greek slug, instead of name.
-					 * So we need to fetch the term name for display ourselves.
-					 */
-					if ( ! taxonomy_exists( sanitize_title( $color_attribute ) ) && taxonomy_exists( $color_attribute ) ) {
-
-						$term        = get_term_by( 'slug', $color_value, $color_attribute );
-						$color_value = ! is_wp_error( $term ) && $term ? $term->name : $color_value;
-					}
-
-					if ( ! empty( $color_value ) ) {
-						$variation_colors[] = $color_value;
-					}
-				}
-
-				$color = implode( '/', $variation_colors );
+				$color = implode( '/', $this->variation_attribute_values( $product, $this->options['color'] ) );
 			}
 		}
 
@@ -749,36 +647,50 @@ class Dicha_Skroutz_Feed_Data_Helper {
 			}
 			elseif ( 'variation' === $product_type ) {
 
-				$variation_sizes = [];
-
-				// if a variation has multiple size attributes, keep all of them and separate with "/"
-				foreach ( $this->options['size'] as $size_attribute ) {
-
-					$size_value = $product->get_attribute( $size_attribute );
-
-					/**
-					 * Mod for greek (non-english) slugs.
-					 *
-					 * WC_Product_Variation::get_attribute() works differently from WC_Product::get_attribute()
-					 * because it returns the option slug for attributes with greek slug, instead of name.
-					 * So we need to fetch the term name for display ourselves.
-					 */
-					if ( ! taxonomy_exists( sanitize_title( $size_attribute ) ) && taxonomy_exists( $size_attribute ) ) {
-
-						$term       = get_term_by( 'slug', $size_value, $size_attribute );
-						$size_value = ! is_wp_error( $term ) && $term ? $term->name : $size_value;
-					}
-
-					if ( ! empty( $size_value ) ) {
-						$variation_sizes[] = $size_value;
-					}
-				}
-
-				$size = implode( '/', array_unique( $variation_sizes ) );
+				$size = implode( '/', array_unique( $this->variation_attribute_values( $product, $this->options['size'] ) ) );
 			}
 		}
 
 		return apply_filters( 'dicha_skroutz_feed_custom_size', $size, $product, $this->options['size'], $this->feed_type );
+	}
+
+
+	/**
+	 * The display name of each attribute of a variation that has a value, in the order of the attributes.
+	 *
+	 * @param WC_Product $variation  The variation.
+	 * @param array      $attributes The attributes of the feed options (pa_ prefixed).
+	 *
+	 * @return string[]
+	 */
+	private function variation_attribute_values( WC_Product $variation, array $attributes ): array {
+
+		$values = [];
+
+		// if a variation has multiple attributes, keep all of them
+		foreach ( $attributes as $attribute ) {
+
+			$value = $variation->get_attribute( $attribute );
+
+			/**
+			 * Mod for greek (non-english) slugs.
+			 *
+			 * WC_Product_Variation::get_attribute() works differently from WC_Product::get_attribute()
+			 * because it returns the option slug for attributes with greek slug, instead of name.
+			 * So we need to fetch the term name for display ourselves.
+			 */
+			if ( ! taxonomy_exists( sanitize_title( $attribute ) ) && taxonomy_exists( $attribute ) ) {
+
+				$term  = get_term_by( 'slug', $value, $attribute );
+				$value = ! is_wp_error( $term ) && $term ? $term->name : $value;
+			}
+
+			if ( ! empty( $value ) ) {
+				$values[] = $value;
+			}
+		}
+
+		return $values;
 	}
 
 

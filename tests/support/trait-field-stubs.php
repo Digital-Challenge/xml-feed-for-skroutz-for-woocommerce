@@ -87,7 +87,25 @@ trait Dicha_Skroutz_Feed_Field_Stubs {
 			function ( $id, $taxonomy, $field = 'all' ) {
 				$this->term_calls[] = [ $id, $taxonomy, $field ];
 
-				return $this->terms[ $id ][ $taxonomy ] ?? [];
+				$stored = $this->terms[ $id ][ $taxonomy ] ?? [];
+				if ( ! is_array( $stored ) ) {
+					return $stored;
+				}
+
+				// A fixture holds a string (the name) or a term object; the code asks for objects or for names.
+				return array_map(
+					static function ( $term ) use ( $field ) {
+						if ( 'name' === $field ) {
+							return is_object( $term ) ? $term->name : $term;
+						}
+
+						return is_object( $term ) ? $term : (object) [
+							'slug' => $term,
+							'name' => $term,
+						];
+					},
+					$stored
+				);
 			}
 		);
 		Functions\when( 'get_post_meta' )->alias(

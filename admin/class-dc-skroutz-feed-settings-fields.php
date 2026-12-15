@@ -8,11 +8,11 @@
 class Dicha_Skroutz_Feed_Settings_Fields {
 
 	/**
-	 * A list of attribute slug/labels, ready for display in inputs.
+	 * The attribute labels and the brands the selects offer, read once per request.
 	 *
-	 * @var array $attributes_list
+	 * @var array{attributes: array<string, string>, brands: array<string, string>}|null $attribute_choices
 	 */
-	private array $attributes_list = [];
+	private ?array $attribute_choices = null;
 
 	/**
 	 * The installed version of WooCommerce plugin.
@@ -62,44 +62,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function dicha_skroutz_feed_manufacturer_callback(): void {
 
-		$selected_values      = get_option( 'dicha_skroutz_feed_manufacturer', [] );
-		$selected_lookup      = $this->get_selected_lookup( $selected_values );
-		$options              = $this->prepare_attributes_list();
-		$custom_brand_options = [];
-
-		if ( ! empty( $options['custom_taxonomies'] ) ) {
-			if ( isset( $options['custom_taxonomies']['pwb-brand'] ) ) {
-				$custom_brand_options['pwb-brand'] = 'Perfect Brands for WooCommerce';
-			}
-			if ( isset( $options['custom_taxonomies']['yith_product_brand'] ) ) {
-				$custom_brand_options['yith_product_brand'] = 'YITH Brands Add-On';
-			}
-			if ( isset( $options['custom_taxonomies']['product_brand'] ) ) {
-				$custom_brand_options['woo__product_brand'] = 'WooCommerce Brands';
-			}
-			// maybe add support for other brands plugins here...
-		}
-
+		$this->print_attribute_select( 'dicha_skroutz_feed_manufacturer', __( 'Other brand taxonomies:', 'xml-feed-for-skroutz-for-woocommerce' ) );
 		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_manufacturer" name="dicha_skroutz_feed_manufacturer[]" class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( isset( $selected_lookup[ $attr_slug ] ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-			<?php if ( ! empty( $custom_brand_options ) ) : ?>
-				<optgroup label="<?php esc_html_e( 'Other brand taxonomies:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-					<?php foreach ( $custom_brand_options as $tax_slug => $tax_name ) : ?>
-						<option value="<?php echo esc_attr( $tax_slug ); ?>"<?php selected( isset( $selected_lookup[ $tax_slug ] ) ); ?>>
-							<?php echo esc_html( $tax_name ); ?>
-						</option>
-					<?php endforeach; ?>
-				</optgroup>
-			<?php endif; ?>
-		</select>
 		<p class="desc">
 			<?php esc_html_e( 'Select the manufacturer source. A product attribute or data from a compatible plugin.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
@@ -112,20 +76,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function dicha_skroutz_feed_color_callback(): void {
 
-		$options         = $this->prepare_attributes_list();
-		$selected_values = get_option( 'dicha_skroutz_feed_color', [] );
-		$selected_lookup = $this->get_selected_lookup( $selected_values );
+		$this->print_attribute_select( 'dicha_skroutz_feed_color' );
 		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_color" name="dicha_skroutz_feed_color[]" class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( isset( $selected_lookup[ $attr_slug ] ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-		</select>
 		<p class="desc">
 			<?php esc_html_e( 'Select all color-related attributes.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
@@ -138,20 +90,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function dicha_skroutz_feed_size_callback(): void {
 
-		$options         = $this->prepare_attributes_list();
-		$selected_values = get_option( 'dicha_skroutz_feed_size', [] );
-		$selected_lookup = $this->get_selected_lookup( $selected_values );
+		$this->print_attribute_select( 'dicha_skroutz_feed_size' );
 		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_size" name="dicha_skroutz_feed_size[]" class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( isset( $selected_lookup[ $attr_slug ] ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-		</select>
 		<p class="desc">
 			<?php echo wp_kses_post( __( 'Select only the size attributes that will create size variations, <u><strong>not</strong></u> all sizes. This depends on Skroutz <a href="https://partnersupport.skroutz.gr/hc/en-us/sections/34841019047057-Technical-Specifications-by-Category" target="_blank">Technical Specifications by Category</a>.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
 		</p>
@@ -217,46 +157,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function dicha_skroutz_feed_title_attributes_callback(): void {
 
-		$selected_values         = get_option( 'dicha_skroutz_feed_title_attributes', [] );
-		$selected_lookup         = $this->get_selected_lookup( $selected_values );
-		$options                 = $this->prepare_attributes_list();
-		$custom_taxonomy_options = [];
-
-		if ( ! empty( $options['custom_taxonomies'] ) ) {
-			if ( isset( $options['custom_taxonomies']['pwb-brand'] ) ) {
-				$custom_taxonomy_options['pwb-brand'] = 'Perfect Brands for WooCommerce';
-			}
-			if ( isset( $options['custom_taxonomies']['yith_product_brand'] ) ) {
-				$custom_taxonomy_options['yith_product_brand'] = 'YITH Brands Add-On';
-			}
-			if ( isset( $options['custom_taxonomies']['product_brand'] ) ) {
-				$custom_taxonomy_options['woo__product_brand'] = 'WooCommerce Brands';
-			}
-			// maybe add support for other custom taxonomies here...
-		}
-
+		$this->print_attribute_select( 'dicha_skroutz_feed_title_attributes', __( 'Other taxonomies:', 'xml-feed-for-skroutz-for-woocommerce' ) );
 		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_title_attributes" name="dicha_skroutz_feed_title_attributes[]"
-		        class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option
-						value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( isset( $selected_lookup[ $attr_slug ] ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-			<?php if ( ! empty( $custom_taxonomy_options ) ) : ?>
-				<optgroup label="<?php esc_html_e( 'Other taxonomies:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-					<?php foreach ( $custom_taxonomy_options as $tax_slug => $tax_name ) : ?>
-						<option value="<?php echo esc_attr( $tax_slug ); ?>"<?php selected( isset( $selected_lookup[ $tax_slug ] ) ); ?>>
-							<?php echo esc_html( $tax_name ); ?>
-						</option>
-					<?php endforeach; ?>
-				</optgroup>
-			<?php endif; ?>
-		</select>
 		<p class="desc">
 			<?php echo wp_kses_post( __( 'Their values are added to the product name in the feed, unless the name already contains them.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
 		</p>
@@ -330,32 +232,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function dicha_skroutz_feed_filter_categories_callback(): void {
 
-		$terms                = $this->get_taxonomy_list_tree( 'product_cat' );
-		$include_exclude_mode = get_option( 'dicha_skroutz_incl_excl_mode_categories' );
-		$selected_terms       = get_option( 'dicha_skroutz_feed_filter_categories', [] );
-		$selected_terms       = is_array( $selected_terms ) ? $selected_terms : [];
-		$selected_lookup      = $this->get_selected_lookup( $selected_terms );
-
+		$this->print_term_filter( 'product_cat', 'dicha_skroutz_incl_excl_mode_categories', 'dicha_skroutz_feed_filter_categories' );
 		?>
-		<select name="dicha_skroutz_incl_excl_mode_categories" style="vertical-align:top;"
-		        aria-label="<?php esc_html_e( 'Include/Exclude mode', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-			<option value="0"<?php selected( $include_exclude_mode, '0' ); ?>>
-				<?php esc_html_e( 'Exclude', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-			<option value="1"<?php selected( $include_exclude_mode, '1' ); ?>>
-				<?php esc_html_e( 'Include', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-		</select>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_filter_categories"
-		        name="dicha_skroutz_feed_filter_categories[]" class="select-woo-input" multiple="multiple">
-			<?php foreach ( $terms as $term_id => $term_name ) : ?>
-				<option value="<?php echo (int) $term_id; ?>"<?php selected( isset( $selected_lookup[ $term_id ] ) ); ?>>
-					<?php echo esc_html( $term_name ); ?>
-				</option>
-			<?php endforeach; ?>
-			<?php $this->print_missing_selected_terms( 'product_cat', $selected_terms, $terms ); ?>
-		</select>
 		<p class="desc">
 			<?php esc_html_e( 'Exclude: these products are left out.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<br>
@@ -370,32 +248,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function dicha_skroutz_feed_filter_tags_callback(): void {
 
-		$terms                = $this->get_taxonomy_list_tree( 'product_tag' );
-		$include_exclude_mode = get_option( 'dicha_skroutz_incl_excl_mode_tags' );
-		$selected_terms       = get_option( 'dicha_skroutz_feed_filter_tags', [] );
-		$selected_terms       = is_array( $selected_terms ) ? $selected_terms : [];
-		$selected_lookup      = $this->get_selected_lookup( $selected_terms );
-
+		$this->print_term_filter( 'product_tag', 'dicha_skroutz_incl_excl_mode_tags', 'dicha_skroutz_feed_filter_tags' );
 		?>
-		<select name="dicha_skroutz_incl_excl_mode_tags" style="vertical-align:top;"
-		        aria-label="<?php esc_html_e( 'Include/Exclude mode', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-			<option value="0"<?php selected( $include_exclude_mode, '0' ); ?>>
-				<?php esc_html_e( 'Exclude', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-			<option value="1"<?php selected( $include_exclude_mode, '1' ); ?>>
-				<?php esc_html_e( 'Include', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-		</select>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_filter_tags"
-		        name="dicha_skroutz_feed_filter_tags[]" class="select-woo-input" multiple="multiple">
-			<?php foreach ( $terms as $term_id => $term_name ) : ?>
-				<option value="<?php echo (int) $term_id; ?>"<?php selected( isset( $selected_lookup[ $term_id ] ) ); ?>>
-					<?php echo esc_html( $term_name ); ?>
-				</option>
-			<?php endforeach; ?>
-			<?php $this->print_missing_selected_terms( 'product_tag', $selected_terms, $terms ); ?>
-		</select>
 		<p class="desc">
 			<?php esc_html_e( 'Exclude: these products are left out.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<br>
@@ -428,37 +282,92 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 
 
 	/**
-	 * Prepare attribute slug/labels for display in settings inputs.
+	 * Returns the attribute labels and the brands the selects offer, read once per request.
 	 *
-	 * @return array
+	 * @return array{attributes: array<string, string>, brands: array<string, string>}
 	 */
-	public function prepare_attributes_list(): array {
+	private function attribute_choices(): array {
 
-		if ( ! empty( $this->attributes_list ) ) return $this->attributes_list;
+		if ( null === $this->attribute_choices ) {
+			$this->attribute_choices = [
+				'attributes' => Dicha_Skroutz_Feed_Attributes::labels(),
+				'brands'     => Dicha_Skroutz_Feed_Brands::choices(),
+			];
+		}
 
-		$all_product_taxonomies = wp_list_pluck( get_object_taxonomies( 'product', 'objects' ), 'label', 'name' );
-		$attribute_taxonomies   = wp_list_pluck( wc_get_attribute_taxonomies(), 'attribute_label', 'attribute_name' );
-		$woo_native_taxonomies  = [
-			'product_type',
-			'product_visibility',
-			'product_cat',
-			'product_tag',
-			'product_shipping_class'
-		];
+		return $this->attribute_choices;
+	}
 
-		$attribute_taxonomies_prefixed = array_map( function ( $v ) {
-			return 'pa_' . $v;
-		}, array_keys( $attribute_taxonomies ) );
-		$custom_taxonomies             = array_filter( $all_product_taxonomies, function ( $tax_slug ) use ( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) {
-			return ! in_array( $tax_slug, array_merge( $attribute_taxonomies_prefixed, $woo_native_taxonomies ), true );
-		}, ARRAY_FILTER_USE_KEY );
 
-		$this->attributes_list = [
-			'attribute_taxonomies' => $attribute_taxonomies,
-			'custom_taxonomies'    => $custom_taxonomies
-		];
+	/**
+	 * Prints a multiple select of the product attributes, with an optional group of brand taxonomies.
+	 *
+	 * @param string $option            The option name, also the field id and name.
+	 * @param string $brand_group_label The label of the brand group; '' prints no brand group.
+	 */
+	private function print_attribute_select( string $option, string $brand_group_label = '' ): void {
 
-		return $this->attributes_list;
+		$choices         = $this->attribute_choices();
+		$selected_lookup = $this->get_selected_lookup( get_option( $option, [] ) );
+		?>
+		<!--suppress HtmlFormInputWithoutLabel -->
+		<select id="<?php echo esc_attr( $option ); ?>" name="<?php echo esc_attr( $option ); ?>[]" class="select-woo-input" multiple="multiple">
+			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
+				<?php foreach ( $choices['attributes'] as $attr_slug => $attr_name ) : ?>
+					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( isset( $selected_lookup[ $attr_slug ] ) ); ?>>
+						<?php echo esc_html( $attr_name ); ?>
+					</option>
+				<?php endforeach; ?>
+			</optgroup>
+			<?php if ( '' !== $brand_group_label && ! empty( $choices['brands'] ) ) : ?>
+				<optgroup label="<?php echo esc_attr( $brand_group_label ); ?>">
+					<?php foreach ( $choices['brands'] as $tax_slug => $tax_name ) : ?>
+						<option value="<?php echo esc_attr( $tax_slug ); ?>"<?php selected( isset( $selected_lookup[ $tax_slug ] ) ); ?>>
+							<?php echo esc_html( $tax_name ); ?>
+						</option>
+					<?php endforeach; ?>
+				</optgroup>
+			<?php endif; ?>
+		</select>
+		<?php
+	}
+
+
+	/**
+	 * Prints an Include/Exclude mode select and the multiple select of the terms of a taxonomy.
+	 *
+	 * @param string $taxonomy     The taxonomy slug.
+	 * @param string $mode_option  The option of the Include/Exclude mode, also the field name.
+	 * @param string $terms_option The option of the selected term ids, also the field id and name.
+	 */
+	private function print_term_filter( string $taxonomy, string $mode_option, string $terms_option ): void {
+
+		$terms                = $this->get_taxonomy_list_tree( $taxonomy );
+		$include_exclude_mode = get_option( $mode_option );
+		$selected_terms       = get_option( $terms_option, [] );
+		$selected_terms       = is_array( $selected_terms ) ? $selected_terms : [];
+		$selected_lookup      = $this->get_selected_lookup( $selected_terms );
+		?>
+		<select name="<?php echo esc_attr( $mode_option ); ?>" class="dicha-skroutz-incl-excl-mode"
+		        aria-label="<?php esc_html_e( 'Include/Exclude mode', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
+			<option value="0"<?php selected( $include_exclude_mode, '0' ); ?>>
+				<?php esc_html_e( 'Exclude', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			</option>
+			<option value="1"<?php selected( $include_exclude_mode, '1' ); ?>>
+				<?php esc_html_e( 'Include', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			</option>
+		</select>
+		<!--suppress HtmlFormInputWithoutLabel -->
+		<select id="<?php echo esc_attr( $terms_option ); ?>"
+		        name="<?php echo esc_attr( $terms_option ); ?>[]" class="select-woo-input" multiple="multiple">
+			<?php foreach ( $terms as $term_id => $term_name ) : ?>
+				<option value="<?php echo (int) $term_id; ?>"<?php selected( isset( $selected_lookup[ $term_id ] ) ); ?>>
+					<?php echo esc_html( $term_name ); ?>
+				</option>
+			<?php endforeach; ?>
+			<?php $this->print_missing_selected_terms( $taxonomy, $selected_terms, $terms ); ?>
+		</select>
+		<?php
 	}
 
 

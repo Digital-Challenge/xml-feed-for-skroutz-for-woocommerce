@@ -206,17 +206,7 @@ class Dicha_Skroutz_Feed_Value_Source {
 			return '';
 		}
 
-		$names = wc_get_object_terms( $product->get_id(), $this->taxonomy, 'name' );
-		if ( ! is_array( $names ) ) {
-			return '';
-		}
-
-		$decoded = [];
-		foreach ( $names as $name ) {
-			$decoded[] = wp_specialchars_decode( (string) $name, ENT_QUOTES );
-		}
-
-		return implode( ', ', $decoded );
+		return implode( ', ', Dicha_Skroutz_Feed_Attributes::term_names( $product->get_id(), $this->taxonomy ) );
 	}
 
 	/**

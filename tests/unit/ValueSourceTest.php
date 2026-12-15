@@ -168,7 +168,7 @@ class ValueSourceTest extends Dicha_Skroutz_Feed_Test_Case {
 		$value = $this->source( [ 'source' => 'attribute', 'attribute' => 'yliko' ] )->read( $product );
 
 		$this->assertSame( "Dolce & Gabbana, Μέταλλο, Tom's", $value );
-		$this->assertSame( [ [ 370, 'pa_yliko', 'name' ] ], $this->term_calls );
+		$this->assertSame( [ [ 370, 'pa_yliko', 'all' ] ], $this->term_calls );
 	}
 
 	/**

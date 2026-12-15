@@ -66,15 +66,11 @@ class Dicha_Skroutz_Feed_Specifications {
 			return;
 		}
 
-		$labels = [];
-		foreach ( (array) wc_get_attribute_taxonomies() as $row ) {
-			if ( is_object( $row ) && isset( $row->attribute_name, $row->attribute_label ) ) {
-				$labels[ 'pa_' . $row->attribute_name ] = (string) $row->attribute_label;
-			}
-		}
+		$labels = Dicha_Skroutz_Feed_Attributes::labels();
 
 		foreach ( $this->chosen as $key => $taxonomy ) {
-			$name = isset( $labels[ $taxonomy ] ) ? self::clean( wp_specialchars_decode( $labels[ $taxonomy ], ENT_QUOTES ) ) : '';
+			$label = $labels[ substr( $taxonomy, 3 ) ] ?? '';
+			$name  = self::clean( $label );
 
 			$this->names[ $key ] = '' === $name ? substr( $taxonomy, 3 ) : $name;
 		}
@@ -197,16 +193,8 @@ class Dicha_Skroutz_Feed_Specifications {
 				continue;
 			}
 
-			$names = [];
-			$terms = [];
-			foreach ( (array) wc_get_object_terms( $product->get_id(), $attribute->get_name() ) as $term ) {
-				$name = wp_specialchars_decode( (string) $term->name, ENT_QUOTES );
-
-				$names[] = $name;
-				if ( $variable ) {
-					$terms[ (string) $term->slug ] = $name;
-				}
-			}
+			$names = Dicha_Skroutz_Feed_Attributes::term_names( $product->get_id(), $attribute->get_name() );
+			$terms = $variable ? $names : [];
 
 			$value = self::clean( implode( ', ', $names ) );
 			if ( '' === $value ) {

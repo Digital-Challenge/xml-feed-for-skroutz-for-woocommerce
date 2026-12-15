@@ -433,4 +433,66 @@ class DataHelperTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( '20', $result->get_error_code() );
 	}
+
+	/**
+	 * A simple product whose get_attribute() answers from a map.
+	 *
+	 * @param array<string, string> $attribute_values Attribute => value.
+	 */
+	private function product_with_attributes( array $attribute_values, string $name = 'Chair' ): WC_Product_Simple {
+		return new class( [ 'id' => 5, 'name' => $name ], $attribute_values ) extends WC_Product_Simple {
+
+			private array $attribute_values;
+
+			public function __construct( array $props, array $attribute_values ) {
+				parent::__construct( $props );
+				$this->attribute_values = $attribute_values;
+			}
+
+			public function get_attribute( $attribute ) {
+				return $this->attribute_values[ $attribute ] ?? '';
+			}
+		};
+	}
+
+	/**
+	 * Stub get_the_terms() with brand term names by taxonomy.
+	 *
+	 * @param array<string, string[]> $names Taxonomy => term names.
+	 */
+	private function brand_terms( array $names ): void {
+		Functions\when( 'sanitize_title' )->returnArg();
+		Functions\when( 'wp_list_pluck' )->alias( static fn( $list, $field ) => array_map( static fn( $item ) => $item->$field, $list ) );
+		Functions\when( 'get_the_terms' )->alias(
+			static function ( $post_id, $taxonomy ) use ( $names ) {
+				return isset( $names[ $taxonomy ] ) ? array_map( static fn( $name ) => (object) [ 'name' => $name ], $names[ $taxonomy ] ) : false;
+			}
+		);
+	}
+
+	/**
+	 * logic: brands follow the name in the order WooCommerce, YITH, Perfect Brands, whatever the setting says,
+	 * and a brand already in the name is not added again.
+	 */
+	public function test_name_appends_brands_in_the_feed_order(): void {
+		$this->brand_terms( [ 'product_brand' => [ 'Acme' ], 'pwb-brand' => [ 'Zeta' ] ] );
+		$helper = $this->helper( [ 'title_attributes' => [ 'pa_pwb-brand', 'pa_woo__product_brand' ] ] );
+
+		$this->assertSame( 'Chair Acme Zeta', $helper->skroutz_get_name( $this->product_with_attributes( [] ) ) );
+		$this->assertSame( 'Acme Chair Zeta', $helper->skroutz_get_name( $this->product_with_attributes( [], 'Acme Chair' ) ) );
+	}
+
+	/**
+	 * logic: the manufacturer is the first non-empty value of the setting: brand terms joined, else the attribute, else OEM.
+	 */
+	public function test_manufacturer_takes_the_first_non_empty_value(): void {
+		$options = [ 'manufacturer' => [ 'pa_pwb-brand', 'pa_woo__product_brand', 'pa_brand' ] ];
+
+		$this->brand_terms( [ 'product_brand' => [ 'A', 'B' ] ] );
+		$this->assertSame( 'A, B', $this->helper( $options )->skroutz_get_manufacturer( $this->product_with_attributes( [ 'pa_brand' => 'Alessi' ] ) ) );
+
+		$this->brand_terms( [] );
+		$this->assertSame( 'Alessi', $this->helper( $options )->skroutz_get_manufacturer( $this->product_with_attributes( [ 'pa_brand' => 'Alessi' ] ) ) );
+		$this->assertSame( 'OEM', $this->helper( $options )->skroutz_get_manufacturer( $this->product_with_attributes( [] ) ) );
+	}
 }
