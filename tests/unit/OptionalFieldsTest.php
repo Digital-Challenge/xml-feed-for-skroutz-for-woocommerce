@@ -7,6 +7,7 @@
 require_once dirname( __DIR__ ) . '/support/trait-field-stubs.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 
 class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 

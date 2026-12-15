@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Definition of the write ability that marks products outlet and sets their Expiration Date, in the custom shape of
  * Dicha_Skroutz_Feed_Abilities. The template checks the access level, the rate limit and the
- * preview token; this class checks the input, the capabilities per item, and writes only through Dicha_Skroutz_Feed_Entry_Field_Inputs (the product screen's code).
+ * preview token; this class checks the input, the capabilities per item, and writes only through Dicha_Skroutz_Feed_Product_Fields (the product screen's code).
  */
 class Dicha_Skroutz_Feed_Product_Field_Abilities {
 
@@ -35,7 +35,7 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 	/**
 	 * The writer of the meta, created on first use.
 	 *
-	 * @var Dicha_Skroutz_Feed_Entry_Field_Inputs|null
+	 * @var Dicha_Skroutz_Feed_Product_Fields|null
 	 */
 	private $inputs = null;
 
@@ -193,13 +193,20 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 				continue;
 			}
 
-			$mapped = $this->mapped( $item, 'variation' === $product->get_type() );
-			$saved  = array_merge(
-				$saved,
-				'variation' === $product->get_type()
-					? $this->inputs()->save_variation( $item['product_id'], $mapped['outlet'] )
-					: $this->inputs()->save_product( $item['product_id'], $mapped['outlet'], $mapped['expiration_date'] )
-			);
+			$is_variation = 'variation' === $product->get_type();
+			$mapped       = $this->mapped( $item, $is_variation );
+
+			if ( $is_variation ) {
+				$lines_saved = $this->inputs()->save_variation( $item['product_id'], [ 'outlet' => $mapped['outlet'] ] );
+			} else {
+				$fields      = [
+					'outlet'          => $mapped['outlet'],
+					'expiration_date' => $mapped['expiration_date'],
+				];
+				$lines_saved = $this->inputs()->save_product( $item['product_id'], $fields );
+			}
+
+			$saved = array_merge( $saved, $lines_saved );
 		}
 
 		if ( empty( $saved ) ) {
@@ -233,8 +240,8 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 		$state = [];
 		foreach ( $ids as $id ) {
 			$state[ $id ] = [
-				'outlet' => (string) get_post_meta( $id, Dicha_Skroutz_Feed_Entry_Field_Inputs::OUTLET_META, true ),
-				'expiry' => (string) get_post_meta( $id, Dicha_Skroutz_Feed_Entry_Field_Inputs::DATE_META, true ),
+				'outlet' => (string) get_post_meta( $id, Dicha_Skroutz_Feed_Product_Fields::OUTLET_META, true ),
+				'expiry' => (string) get_post_meta( $id, Dicha_Skroutz_Feed_Product_Fields::DATE_META, true ),
 			];
 		}
 
@@ -416,8 +423,8 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 		$variation = 'variation' === $product->get_type();
 		$mapped    = $this->mapped( $item, $variation );
 		$keys      = [
-			'outlet'          => Dicha_Skroutz_Feed_Entry_Field_Inputs::OUTLET_META,
-			'expiration_date' => Dicha_Skroutz_Feed_Entry_Field_Inputs::DATE_META,
+			'outlet'          => Dicha_Skroutz_Feed_Product_Fields::OUTLET_META,
+			'expiration_date' => Dicha_Skroutz_Feed_Product_Fields::DATE_META,
 		];
 		$lines     = [];
 
@@ -511,10 +518,10 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 	/**
 	 * The writer of the meta.
 	 */
-	private function inputs(): Dicha_Skroutz_Feed_Entry_Field_Inputs {
+	private function inputs(): Dicha_Skroutz_Feed_Product_Fields {
 
 		if ( null === $this->inputs ) {
-			$this->inputs = new Dicha_Skroutz_Feed_Entry_Field_Inputs();
+			$this->inputs = new Dicha_Skroutz_Feed_Product_Fields();
 		}
 
 		return $this->inputs;

@@ -3,6 +3,89 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Specs 019 to 023, removing duplicated code (architect plan, 2026-12-15, plan accepted by Theo the same day)
+
+- **Kickoff (Theo, 2026-12-15):** one spec at a time (019, then 020, 021, 022, 023, each in its own session); no
+  browser QA: the browser steps of each spec go to the manual QA list.
+- **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities
+  return (DCP-019, DCP-020 code, never edited here); every custom ability and reader of this plugin writes `+00:00`
+  (`gmdate( 'c' )`).
+- **Quick Edit "Default availability" (Theo, 2026-12-15, spec 019 open question 1):** deletes the meta, like the product
+  screen and Bulk Edit; existing empty values stay (the feed, the column and the filter read them as missing); Quick and
+  Bulk Edit need `edit_post` on top of `manage_woocommerce` (open question 3). PR #27.
+- **Follow-ups of spec 019 (Theo, 2026-12-15):** F-UP-019-02 fixed in PR #27 (ed95f16, test bootstrap). F-UP-019-01
+  rejected: a variation save keeps `edit_post` on the variation and on the parent, so a custom role without the primitive
+  `edit_product` cannot save a variation's Skroutz fields (administrator and shop manager have it).
+- **EAN setting default (Theo, 2026-12-15, spec 019 open question 2):** left as it is, no fix and no follow-up: few sites
+  run WooCommerce older than 9.2.
+
+Theo's request (2026-12-15, to land on `dev` before 1.3.0 goes to `main`): remove duplicated code with no change of the
+feed output, public hooks and their arguments, option names, meta keys, Greek feed values or Greek `WP_Error` messages.
+Every spec: the feed scenario suite (spec 018) exits 0 with the same totals as at its merge base, `composer test` green;
+where copies drifted, the spec names the winning behaviour as a requirement with a `regression` test. Size L, split in
+five M specs by the files they touch, so that 019, 020 and 021 can be built at the same time (each adds or removes one
+`require_once` in a different place of `load_dependencies()`; docs-writer edits of `docs/developer.md` may need a
+trivial merge). File:line references below were checked on `189f0e0`.
+
+| Spec | Scope (Theo's items) | Files | Depends on |
+|---|---|---|---|
+| 019 | (A) one `Product_Fields` class, meta key constants, Quick/Bulk Edit and `update-product-fields` through it | product-fields, product-list, entry-field-inputs (deleted), optional-fields, product-field-abilities | none |
+| 020 | (B1) `Product_Checks` on the creator's filtered options and shared helpers; (B2) `preview_product()` wraps `preview_products()`; the `pa_` prefixing everywhere | creator, product-checks, data-helper (one static), new `includes/class-dc-skroutz-feed-attributes.php`, optional-fields-status, specifications, value-source | none |
+| 021 | (B3) one reader of `dicha_skroutz_feed_last_run` and of the max-hours filter, one staleness rule; (B4) lock helpers; (B5) one feed code table; the feed file path and URL builders | new `class-dc-skroutz-feed-last-run.php` and `class-dc-skroutz-feed-feed-codes.php`, monitor, agent-status, schedule-fields, product-entry, missing-data, explainer, generation-stats, file-name, generation-lock, folder, paths, file-status | none |
+| 022 | (B6) brand taxonomy map, attribute label list, category/tag filter fields, colour/size/manufacturer selects, colour/size term lookup, attribute term names | settings-fields, setting-values, data-helper, optional-fields-form, specifications, value-source, attributes | 020 (same files, the `Attributes` class) |
+| 023 | (B6) read-only permission block of the custom abilities, `preview_token` schema from the contract, log-level default and the warn pattern, cache priming, the meta key constants in the feed code, the creator's own feed path | the five read ability classes, product-field-abilities, creator, data-helper, product-checks, agent-status, schedule-fields, product-entry, scan-window | 019, 020, 021 (022 only if it is not merged first: they share data-helper) |
+
+Order: 019, 020 and 021 first, in any order or together; 022 after 020; 023 last, because it only reuses what the
+others create (the constants of 019, `Attributes` of 020, the readers of 021). Each later spec is written fully after
+the human approves this plan; the scope below is what the architect will put in it.
+
+- **020.** `Dicha_Skroutz_Feed_Attributes` (static): `prefix( array )` with the creator's behaviour (keeps empty entries,
+  `creator:1329`), `taxonomy( string )` (`optional-fields-status:80`, `specifications:177`, `value-source:135`),
+  `original_slugs()` (the creator's `setup_wc_attributes_list()`, `:1532`), `size_attributes_for_product()` (the
+  `cats_with_no_vars_support` rule and the filter `dicha_skroutz_feed_size_vars_atts_for_product`, same arguments,
+  `creator:429-431`), `any_size_or_color()` (the "Any" rule of `creator:479-497`, the creator's `empty()` and non-strict
+  `in_array()`). `Creator::feed_options(): array` (the result of `init_options()`, filter `dicha_skroutz_feed_custom_options`
+  included). `Product_Checks` takes those options and the feed type (no `get_option()`, no hardcoded `skroutz`), reads the
+  availability meta key through `Data_Helper::availability_meta_key( $feed_type )` (filter
+  `dicha_skroutz_feed_availability_meta_key`, `data-helper:29`), drops `prefixed_attributes()` (`product-checks:282-295`).
+  The creator's behaviour wins every drift (the explainer must explain the creator's verdict). `preview_product()`
+  (`creator:675-727`) runs the query once (`:705`, `:708` today) through `preview_products()`, same return shape.
+  Tests: regression per drift in `ProductChecksTest`; `CreatorPreviewTest` (the query runs once is the requirement).
+- **021.** `Dicha_Skroutz_Feed_Last_Run` (static): `time(): ?int` (a positive number, else null: `'0'` and the legacy
+  `d/m/Y H:i:s` text of old versions are null, never 1970), `recorded(): bool` (option present with any value, for
+  `file-name:158`), `display(): string` (`Monitor::get_last_run_display_time()` keeps its name and delegates; legacy text
+  shown as is), `max_hours(): float` (default 4), `is_stale( int $now ): bool` (age > `floor( hours * 3600 )`, the
+  monitor's rule; `agent-status:276` uses `<=` without `floor` today). Readers: `product-entry:374`, `missing-data:166`,
+  `explainer:112`, `generation-stats:113,121`, `agent-status:546,573`, `monitor:169,191,210`, `schedule-fields:219`,
+  `file-name:158`. `Dicha_Skroutz_Feed_Generation_Lock` statics `option_name()` (with `sanitize_key`), `read_time()`,
+  `is_stale()` (age >= `STALE_AFTER`), `any_running()` for `generation-lock:93-99`, `folder:307-326`,
+  `agent-status:507-537`. `Dicha_Skroutz_Feed_Feed_Codes`: one table feed code → reason code, message, missing-data field
+  for `product-entry:227-254`, `explainer:326-385` (`feed_map`), `missing-data:50-54`. `Paths::feed_file_path( $name )`
+  and the URL through `get_xml_file_url()` (`paths:77-80` vs `:103-110`). Date format, open question for 021: the
+  change log, the access class and the abilities class write `...Z` (`change-log:346`, `agent-access:132`,
+  `abilities:758`) and are DC pattern code (DCP-019, DCP-020), never edited here; `agent-status:599` feeds the same
+  `get-status` / `get-last-errors` answers. Recommended: keep `Z` in what the common abilities return (one format per
+  answer) and `gmdate( 'c' )` in the custom abilities, as today. Stored change-log entries hold `time` as a Unix integer
+  (checked on the local site), formatted only when read, so no stored entry needs a migration either way.
+- **022.** Brand taxonomies in one constant (`settings-fields:70-81, :225-236`, `setting-values:62-66`,
+  `data-helper:113-124, :464-475`) and one getter for `data-helper:500-553`; the stored values (`pwb-brand`,
+  `yith_product_brand`, `woo__product_brand`) never change; open question: the form tests the literal taxonomy
+  `yith_product_brand`, the feed reads `YITH_WCBR::$brands_taxonomy` (recommended: the feed's way for both). Attribute
+  labels once (`settings-fields:440`, `setting-values:395-412`, `optional-fields-form:273-277`, `specifications:69-74`;
+  only `setting-values` decodes entities; recommended: decode everywhere, escape at output). One renderer for the
+  category/tag filter fields (`settings-fields:331-365`, `:371-405`) and for the colour/size/manufacturer selects
+  (`:113-159`). One colour/size term lookup (`data-helper:669-697`, `:738-766`), one attribute term-name reader
+  (`value-source:195-220`, `specifications:209-220`).
+- **023.** One read-only permission and capability block for the five read definitions (`Product_Abilities::can_read`
+  stays as the one callback; it duplicates the template's `Abilities::can_manage()`, which is pattern code and stays).
+  The `preview_token` schema of `update-product-fields` (`product-field-abilities:110-113`) read from
+  `Dicha_Skroutz_Feed_Abilities::contract()` (`dc-common-abilities.json`, `update-setting` input), never retyped; the
+  contract file and the abilities class are not edited. One log-level reader with the default `minimal`
+  (`creator:224,240,1409`, `schedule-fields:185`, `agent-status:89,397`) and one warn helper (`creator:224-229`,
+  `:240-245`). One cache-priming helper (`product-entry:345-364`, `scan-window:182-207`). The feed code reads the meta
+  keys from `Product_Fields` (`creator:1171`, `data-helper:361,398`, `product-checks`) and the creator builds its feed
+  paths through `Paths`.
+
 ## Feed scenario suite (Theo, 2026-12-14, spec 018, PR #25)
 
 - **InnoDB conversion.** On 2026-12-14 all 160 tables of the local QA database `demo_wp` (MySQL 8.0.43) were converted to InnoDB, at Theo's request, so the suite can run in a transaction. Backup from before: `C:/laragon/backups/demo_wp-before-innodb-2026-12-14.sql`. The runner refuses (exit 2) when any base table is not InnoDB.

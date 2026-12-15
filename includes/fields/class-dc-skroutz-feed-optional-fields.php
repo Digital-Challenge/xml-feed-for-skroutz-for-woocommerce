@@ -48,14 +48,14 @@ class Dicha_Skroutz_Feed_Optional_Fields {
 			'max'         => 1,
 			'sources'     => [ '', 'tag', 'meta', 'plugin_field' ],
 			'entry'       => true,
-			'plugin_meta' => 'dicha_skroutz_feed_is_outlet',
+			'plugin_meta' => Dicha_Skroutz_Feed_Product_Fields::OUTLET_META,
 		],
 		'expiration_date'   => [
 			'option'      => 'dicha_skroutz_feed_expiration_date',
 			'max'         => 255,
 			'sources'     => [ '', 'meta', 'plugin_field' ],
 			'entry'       => true,
-			'plugin_meta' => 'dicha_skroutz_feed_expiry_date',
+			'plugin_meta' => Dicha_Skroutz_Feed_Product_Fields::DATE_META,
 		],
 	];
 

@@ -1,16 +1,15 @@
 <?php
 /**
- * Tests for the product screen saving of Outlet and Expiration Date: what is stored, who may, and the nonce.
+ * Tests for the saving of the five Skroutz fields: what is stored, who may, and the nonce.
  */
 
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
-require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-field-inputs.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 
-class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
+class ProductFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 
 	/**
 	 * The meta the stubs hold: post id => key => value.
@@ -26,14 +25,14 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	private array $writes = [];
 
-	private Dicha_Skroutz_Feed_Entry_Field_Inputs $inputs;
+	private Dicha_Skroutz_Feed_Product_Fields $inputs;
 
 	protected function set_up(): void {
 		parent::set_up();
 
 		$this->meta   = [];
 		$this->writes = [];
-		$this->inputs = new Dicha_Skroutz_Feed_Entry_Field_Inputs();
+		$this->inputs = new Dicha_Skroutz_Feed_Product_Fields();
 
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'wp_get_post_parent_id' )->justReturn( 784 );
@@ -86,7 +85,7 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	public function test_outlet_input_table( ?string $raw, bool $is_variation, ?string $expected ): void {
 
-		$this->assertSame( $expected, Dicha_Skroutz_Feed_Entry_Field_Inputs::outlet_input( $raw, $is_variation ) );
+		$this->assertSame( $expected, Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'outlet', $raw, $is_variation ) );
 	}
 
 	/**
@@ -94,12 +93,12 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	public function test_date_input_table(): void {
 
-		$this->assertNull( Dicha_Skroutz_Feed_Entry_Field_Inputs::date_input( null ) );
-		$this->assertSame( '', Dicha_Skroutz_Feed_Entry_Field_Inputs::date_input( '' ) );
-		$this->assertSame( '2027-05-30', Dicha_Skroutz_Feed_Entry_Field_Inputs::date_input( '2027-05-30' ) );
-		$this->assertNull( Dicha_Skroutz_Feed_Entry_Field_Inputs::date_input( '2027-02-30' ) );
-		$this->assertNull( Dicha_Skroutz_Feed_Entry_Field_Inputs::date_input( '30/05/2027' ) );
-		$this->assertNull( Dicha_Skroutz_Feed_Entry_Field_Inputs::date_input( 'next spring' ) );
+		$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'expiration_date', null, false ) );
+		$this->assertSame( '', Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'expiration_date', '', false ) );
+		$this->assertSame( '2027-05-30', Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'expiration_date', '2027-05-30', false ) );
+		$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'expiration_date', '2027-02-30', false ) );
+		$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'expiration_date', '30/05/2027', false ) );
+		$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'expiration_date', 'next spring', false ) );
 	}
 
 	/**
@@ -107,7 +106,7 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	public function test_save_product_returns_the_changed_lines(): void {
 
-		$lines = $this->inputs->save_product( 784, 'yes', '2027-05-30' );
+		$lines = $this->inputs->save_product( 784, [ 'outlet' => 'yes', 'expiration_date' => '2027-05-30' ] );
 
 		$this->assertSame(
 			[
@@ -127,16 +126,16 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->meta[784] = [ 'dicha_skroutz_feed_is_outlet' => 'yes', 'dicha_skroutz_feed_expiry_date' => '2027-05-30' ];
 
-		$this->assertSame( [], $this->inputs->save_product( 784, 'yes', '2027-05-30' ) );
+		$this->assertSame( [], $this->inputs->save_product( 784, [ 'outlet' => 'yes', 'expiration_date' => '2027-05-30' ] ) );
 		$this->assertSame( [], $this->writes );
 
-		$lines = $this->inputs->save_product( 784, '', '' );
+		$lines = $this->inputs->save_product( 784, [ 'outlet' => '', 'expiration_date' => '' ] );
 
 		$this->assertSame( [ 'yes', '2027-05-30' ], array_column( $lines, 'before' ) );
 		$this->assertSame( [ '', '' ], array_column( $lines, 'after' ) );
 		$this->assertSame( [], $this->meta[784] );
 
-		$this->assertSame( [], $this->inputs->save_product( 784, 'no', 'bogus' ) );
+		$this->assertSame( [], $this->inputs->save_product( 784, [ 'outlet' => 'no', 'expiration_date' => 'bogus' ] ) );
 		$this->assertSame( [], $this->meta[784] );
 	}
 
@@ -145,14 +144,14 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	public function test_save_variation_stores_no_and_deletes_for_same_as_the_product(): void {
 
-		$lines = $this->inputs->save_variation( 786, 'no' );
+		$lines = $this->inputs->save_variation( 786, [ 'outlet' => 'no' ] );
 
 		$this->assertSame( [ [ 'product_id' => 786, 'field' => 'outlet', 'before' => '', 'after' => 'no' ] ], $lines );
 		$this->assertSame( 'no', $this->meta[786]['dicha_skroutz_feed_is_outlet'] );
 
-		$this->assertSame( [ [ 'product_id' => 786, 'field' => 'outlet', 'before' => 'no', 'after' => '' ] ], $this->inputs->save_variation( 786, '' ) );
+		$this->assertSame( [ [ 'product_id' => 786, 'field' => 'outlet', 'before' => 'no', 'after' => '' ] ], $this->inputs->save_variation( 786, [ 'outlet' => '' ] ) );
 		$this->assertSame( [], $this->meta[786] );
-		$this->assertSame( [], $this->inputs->save_variation( 786, null ) );
+		$this->assertSame( [], $this->inputs->save_variation( 786, [ 'outlet' => null ] ) );
 		$this->assertNotContains( 'dicha_skroutz_feed_expiry_date', array_keys( $this->meta[786] ) );
 	}
 
@@ -163,8 +162,8 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		Functions\when( 'current_user_can' )->justReturn( false );
 
-		$this->assertSame( [], $this->inputs->save_product( 784, 'yes', '2027-05-30' ) );
-		$this->assertSame( [], $this->inputs->save_variation( 786, 'no' ) );
+		$this->assertSame( [], $this->inputs->save_product( 784, [ 'outlet' => 'yes', 'expiration_date' => '2027-05-30' ] ) );
+		$this->assertSame( [], $this->inputs->save_variation( 786, [ 'outlet' => 'no' ] ) );
 		$this->assertSame( [], $this->writes );
 	}
 
@@ -179,7 +178,7 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		);
 
-		$this->assertSame( [], $this->inputs->save_variation( 786, 'yes' ) );
+		$this->assertSame( [], $this->inputs->save_variation( 786, [ 'outlet' => 'yes' ] ) );
 		$this->assertSame( [], $this->writes );
 	}
 
@@ -209,5 +208,88 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$fields->save_variation_skroutz_fields( 786, 0 );
 
 		$this->assertSame( [], $this->writes );
+	}
+
+	/**
+	 * security: without edit_post on the post none of the five fields is written, on the product or on the variation.
+	 */
+	public function test_save_without_edit_post_writes_none_of_the_five_fields(): void {
+
+		Functions\when( 'current_user_can' )->justReturn( false );
+		Functions\when( 'wc_format_decimal' )->returnArg();
+
+		$all = [ 'ean' => '5201234567890', 'availability' => '1', 'price' => '9.9', 'outlet' => 'yes', 'expiration_date' => '2027-05-30' ];
+
+		$this->assertSame( [], $this->inputs->save_product( 784, $all ) );
+		$this->assertSame( [], $this->inputs->save_variation( 786, $all ) );
+		$this->assertSame( [], $this->writes );
+	}
+
+	/**
+	 * regression: the rules of the three simple fields as before the merge: `''` and `0` delete, an unknown availability
+	 * changes nothing, the price is stored as a float's text.
+	 */
+	public function test_value_to_store_keeps_the_rules_of_ean_availability_and_price(): void {
+
+		Functions\stubTranslationFunctions();
+		Functions\when( 'wc_format_decimal' )->returnArg();
+
+		foreach ( [ 'ean', 'availability', 'price' ] as $field ) {
+			$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( $field, null, false ) );
+			$this->assertSame( '', Dicha_Skroutz_Feed_Product_Fields::value_to_store( $field, '', false ) );
+			$this->assertSame( '', Dicha_Skroutz_Feed_Product_Fields::value_to_store( $field, '0', true ) );
+		}
+
+		$this->assertSame( '5201234567890', Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'ean', '5201234567890', false ) );
+		$this->assertSame( '2', Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'availability', '2', false ) );
+		$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'availability', 'bogus', false ) );
+		$this->assertSame( '12.5', Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'price', '12.50', false ) );
+		$this->assertNull( Dicha_Skroutz_Feed_Product_Fields::value_to_store( 'nope', 'x', false ) );
+	}
+
+	/**
+	 * regression: a variation never writes the expiration date, whatever is posted.
+	 */
+	public function test_save_variation_ignores_the_expiration_date(): void {
+
+		$this->assertSame( [], $this->inputs->save_variation( 786, [ 'expiration_date' => '2027-05-30' ] ) );
+		$this->assertSame( [], $this->writes );
+	}
+
+	/**
+	 * regression: a value that is not a string (a forged request) deletes EAN, availability and price as a missing one
+	 * does, and leaves outlet and date.
+	 */
+	public function test_non_string_posted_values_count_as_missing(): void {
+
+		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'sanitize_text_field' )->returnArg();
+		Functions\when( 'wp_verify_nonce' )->justReturn( true );
+		Functions\when( 'wc_clean' )->returnArg();
+		Functions\when( 'wc_string_to_bool' )->justReturn( true );
+		Functions\when( 'get_option' )->justReturn( 'yes' );
+
+		$this->meta[784] = [
+			'dicha_skroutz_feed_ean_barcode'         => '5201234567890',
+			'dicha_skroutz_feed_custom_availability' => '1',
+			'dicha_skroutz_feed_price'               => '9.9',
+			'dicha_skroutz_feed_is_outlet'           => 'yes',
+			'dicha_skroutz_feed_expiry_date'         => '2027-05-30',
+		];
+		$_POST           = [
+			'dicha_skroutz_save_product_fields_nonce' => 'ok',
+			'dicha_skroutz_feed_ean_barcode'          => [ 'x' ],
+			'dicha_skroutz_feed_custom_availability'  => [ '1' ],
+			'dicha_skroutz_feed_price'                => [ '1' ],
+			'dicha_skroutz_feed_is_outlet'            => [ '' ],
+			'dicha_skroutz_feed_expiry_date'          => [ '' ],
+		];
+
+		( new Dicha_Skroutz_Feed_Product_Fields() )->save_product_custom_fields( 784 );
+
+		$this->assertSame(
+			[ 'dicha_skroutz_feed_is_outlet' => 'yes', 'dicha_skroutz_feed_expiry_date' => '2027-05-30' ],
+			$this->meta[784]
+		);
 	}
 }
