@@ -334,86 +334,30 @@ class EntryFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. variation_outlet(): under an outlet entry a variation that is N gets N, any other gets nothing.
+	 * Kind: regression. variation_outlet(): its own value wins, else the parent's; only Y is ever given, never N.
 	 */
-	public function test_variation_outlet_under_an_outlet_entry(): void {
+	public function test_variation_outlet_is_y_for_own_yes_or_inherited_yes_and_never_n(): void {
 		$fields = $this->plugin_fields();
-		$group  = [ $this->variation( 786, 'no' ), $this->variation( 787, null ), $this->variation( 788, 'yes' ) ];
-		$fields->group_outlet( 'Y', $group );
+		$no     = $this->variation( 786, 'no' );
+		$none   = $this->variation( 787, null );
+		$yes    = $this->variation( 788, 'yes' );
 
-		$this->assertSame( 'N', $fields->variation_outlet( $group[0], 'Y' ) );
-		$this->assertSame( '', $fields->variation_outlet( $group[1], 'Y' ) );
-		$this->assertSame( '', $fields->variation_outlet( $group[2], 'Y' ) );
+		$this->assertSame( '', $fields->variation_outlet( $no, 'Y' ) );
+		$this->assertSame( 'Y', $fields->variation_outlet( $none, 'Y' ) );
+		$this->assertSame( 'Y', $fields->variation_outlet( $yes, 'Y' ) );
+		$this->assertSame( 'Y', $fields->variation_outlet( $yes, '' ) );
+		$this->assertSame( '', $fields->variation_outlet( $none, '' ) );
+		$this->assertSame( '', $fields->variation_outlet( $no, '' ) );
 	}
 
 	/**
-	 * Kind: logic. variation_outlet(): under an entry that is not outlet a variation that is Y gets Y, any other gets nothing.
+	 * Kind: regression. variation_outlet() with a tag source or none gives the parent's Y to every variation and reads nothing.
 	 */
-	public function test_variation_outlet_under_an_entry_that_is_not_outlet(): void {
-		$fields = $this->plugin_fields();
-		$group  = [ $this->variation( 786, 'yes' ), $this->variation( 787, null ), $this->variation( 788, 'no' ) ];
-		$fields->group_outlet( '', $group );
-
-		$this->assertSame( 'Y', $fields->variation_outlet( $group[0], '' ) );
-		$this->assertSame( '', $fields->variation_outlet( $group[1], '' ) );
-		$this->assertSame( '', $fields->variation_outlet( $group[2], '' ) );
-	}
-
-	/**
-	 * Kind: logic. variation_outlet(): a variation equal to its entry gets nothing (the entry's outlet is the group's).
-	 */
-	public function test_variation_outlet_is_empty_when_it_equals_the_entry(): void {
-		$fields = $this->plugin_fields();
-		$all    = [ $this->variation( 786, 'yes' ), $this->variation( 787, 'yes' ) ];
-
-		$entry = $fields->group_outlet( '', $all );
-
-		$this->assertSame( 'Y', $entry );
-		$this->assertSame( '', $fields->variation_outlet( $all[0], $entry ) );
-		$this->assertSame( '', $fields->variation_outlet( $all[1], $entry ) );
-	}
-
-	/**
-	 * Kind: logic. Each variation's outlet is read once per group, by group_outlet(); variation_outlet() uses what was kept.
-	 */
-	public function test_variation_outlet_uses_the_value_group_outlet_kept(): void {
-		$fields = $this->plugin_fields();
-		$group  = [ $this->variation( 786, 'no' ), $this->variation( 787, 'yes' ) ];
-		$fields->group_outlet( 'Y', $group );
-
-		$this->post_meta[786][ self::OUTLET_META ] = 'yes';
-		$this->post_meta[787][ self::OUTLET_META ] = 'no';
-
-		$this->assertSame( 'N', $fields->variation_outlet( $group[0], 'Y' ) );
-		$this->assertSame( '', $fields->variation_outlet( $group[1], 'Y' ) );
-		$this->assertSame( 1, $this->outlet_reads( 786 ) );
-		$this->assertSame( 1, $this->outlet_reads( 787 ) );
-	}
-
-	/**
-	 * Kind: logic. The kept values are those of the last group only: a variation of an earlier group is read again.
-	 */
-	public function test_variation_outlet_reads_a_variation_that_is_not_in_the_last_group(): void {
-		$fields = $this->plugin_fields();
-		$first  = [ $this->variation( 786, 'yes' ) ];
-		$second = [ $this->variation( 800, 'no' ) ];
-		$fields->group_outlet( '', $first );
-		$fields->group_outlet( 'Y', $second );
-
-		$this->post_meta[786][ self::OUTLET_META ] = 'no';
-
-		$this->assertSame( 'N', $fields->variation_outlet( $first[0], 'Y' ), 'Read again, not the value of the first group.' );
-		$this->assertSame( 2, $this->outlet_reads( 786 ) );
-	}
-
-	/**
-	 * Kind: logic. variation_outlet() with a tag source or none is empty and reads nothing.
-	 */
-	public function test_variation_outlet_without_a_variation_source_is_empty_and_reads_nothing(): void {
+	public function test_variation_outlet_without_a_variation_source_is_the_parents_and_reads_nothing(): void {
 		foreach ( [ $this->outlet_only( $this->config( 'tag', '', '80' ) ), $this->outlet_only( $this->config( '' ) ) ] as $fields ) {
 			$variation = $this->untouchable_product();
 
-			$this->assertSame( '', $fields->variation_outlet( $variation, 'Y' ) );
+			$this->assertSame( 'Y', $fields->variation_outlet( $variation, 'Y' ) );
 			$this->assertSame( '', $fields->variation_outlet( $variation, '' ) );
 		}
 		$this->assertSame( [], $this->meta_calls );

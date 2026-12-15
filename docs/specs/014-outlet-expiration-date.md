@@ -73,11 +73,11 @@ missing on the minimum 6.5.0 (requirement 18 keeps a fallback).
 ## Design notes (the "For the architect" points)
 1. **Outlet values** (requirement 4): Skroutz's own, `wc_string_to_bool()`'s, ACF true/false `1`/`0`, checkbox `on`, and
    Greek `Ναι`/`Όχι`, in any case. Anything else is no value: nothing is guessed.
-2. **`N`** only inside a size `<variation>` whose entry is `Y`; an entry gets `Y` or nothing (absence means not outlet,
+2. *(Superseded for outlet on 2026-12-15 by PR #28: `N` is never written, and size variations carry `Y` themselves with no top-level outlet; see docs/decisions.md → 014.)* **`N`** only inside a size `<variation>` whose entry is `Y`; an entry gets `Y` or nothing (absence means not outlet,
    decisions → Common; a smaller feed; Skroutz's example does the same). Decided 2.
 3. **Dates** (requirement 5): what custom fields hold in practice (ACF `YYYYMMDD` and `YYYY-MM-DD HH:MM:SS`, Greek day
    first, Unix time), never `strtotime()` (American order). Other values are written unchanged with a warning (decided 3).
-4. **Variation meets product** (requirements 10, 11): an entry's outlet is the value its variations share when every one
+4. *(Outlet part superseded on 2026-12-15 by PR #28, see decision 2.)* **Variation meets product** (requirements 10, 11): an entry's outlet is the value its variations share when every one
    has its own and they agree (all Yes → `Y`, all No → none), else the parent's. So one variation per entry (colour groups,
    803) uses its own value, else the parent's, and its "No" removes the parent's `Y`; a size entry whose sizes are all
    marked (an ERP writing per SKU, parent empty) gets one `<outlet>Y</outlet>` instead of one per size. A `<variation>`

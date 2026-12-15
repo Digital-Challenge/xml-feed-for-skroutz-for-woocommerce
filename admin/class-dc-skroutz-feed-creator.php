@@ -146,6 +146,13 @@ class Dicha_Skroutz_Feed_Creator {
 	private string $entry_group_outlet = '';
 
 	/**
+	 * The outlet ('Y' or '') of the parent of the variable product being built, inherited by its size variations.
+	 *
+	 * @var string
+	 */
+	private string $entry_parent_outlet = '';
+
+	/**
 	 * If a language switch is active.
 	 *
 	 * @var bool
@@ -577,7 +584,9 @@ class Dicha_Skroutz_Feed_Creator {
 
 						$group_lowest_price = 0.0;
 
-						$this->entry_group_outlet = $this->entry_fields->group_outlet( $entry_parent_values['outlet'], $variations_group['group_variations'] );
+						// with size variations the outlet is written inside each <variation>, never on the product
+						$this->entry_parent_outlet = $entry_parent_values['outlet'];
+						$this->entry_group_outlet  = $has_size_variations ? '' : $this->entry_fields->group_outlet( $entry_parent_values['outlet'], $variations_group['group_variations'] );
 
 						// gather variable (parent) product data
 						$node_data = array_merge(
@@ -1184,7 +1193,7 @@ class Dicha_Skroutz_Feed_Creator {
 					'ean'            => $this->data_helper->skroutz_get_ean( $variation ),
 				];
 
-				$variation_outlet = $this->entry_fields->variation_outlet( $variation, $this->entry_group_outlet );
+				$variation_outlet = $this->entry_fields->variation_outlet( $variation, $this->entry_parent_outlet );
 				if ( '' !== $variation_outlet ) {
 					$variation_nodes[ array_key_last( $variation_nodes ) ]['outlet'] = $variation_outlet;
 				}

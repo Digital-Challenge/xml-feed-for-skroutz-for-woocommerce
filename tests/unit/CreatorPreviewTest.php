@@ -459,9 +459,10 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. A size item that differs from its entry gets outlet as its last key; the others get none.
+	 * Kind: regression. A variable product has no outlet at the top; a size item gets Y when it resolves to outlet (its own
+	 * value, else the parent's), the item that is no gets nothing, and N is never written.
 	 */
-	public function test_size_item_gets_outlet_last_when_it_differs_from_the_entry(): void {
+	public function test_size_item_gets_outlet_y_inside_the_variation_and_none_at_the_top(): void {
 
 		$this->stub_cache( false, true );
 		Functions\when( 'taxonomy_exists' )->justReturn( false );
@@ -470,31 +471,31 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$node = $this->creator()->preview_product( 7 )['nodes'][7];
 
-		$this->assertSame( 'Y', $node['outlet'] );
+		$this->assertArrayNotHasKey( 'outlet', $node );
 		$items = array_column( $node['variations'], null, 'variationid' );
-		$this->assertSame( 'N', $items[8]['outlet'] );
-		$this->assertSame( 'outlet', array_key_last( $items[8] ) );
-		$this->assertArrayNotHasKey( 'outlet', $items[9] );
-		$this->assertArrayNotHasKey( 'outlet', $items[10] );
+		$this->assertArrayNotHasKey( 'outlet', $items[8] );
+		$this->assertSame( 'Y', $items[9]['outlet'] );
+		$this->assertSame( 'outlet', array_key_last( $items[9] ) );
+		$this->assertSame( 'Y', $items[10]['outlet'] );
+		$this->assertNotContains( 'N', array_column( $node['variations'], 'outlet' ) );
 	}
 
 	/**
-	 * Kind: logic. A size group whose sizes are all Y gets the entry's Y and no item outlet.
+	 * Kind: regression. A parent that is not outlet: only the sizes set to yes get Y, still nothing at the top.
 	 */
-	public function test_size_group_all_yes_gives_the_entry_y_and_no_item_outlet(): void {
+	public function test_size_item_of_a_parent_that_is_not_outlet_gets_y_only_when_set_to_yes(): void {
 
 		$this->stub_cache( false, true );
 		Functions\when( 'taxonomy_exists' )->justReturn( false );
 		Functions\when( 'get_term_by' )->justReturn( false );
-		$this->size_product( [ 8 => 'yes', 9 => 'yes' ] );
+		$this->size_product( [ 8 => 'yes', 9 => '' ] );
 
 		$node = $this->creator()->preview_product( 7 )['nodes'][7];
 
-		$this->assertSame( 'Y', $node['outlet'] );
-		$this->assertCount( 2, $node['variations'] );
-		foreach ( $node['variations'] as $item ) {
-			$this->assertArrayNotHasKey( 'outlet', $item );
-		}
+		$this->assertArrayNotHasKey( 'outlet', $node );
+		$items = array_column( $node['variations'], null, 'variationid' );
+		$this->assertSame( 'Y', $items[8]['outlet'] );
+		$this->assertArrayNotHasKey( 'outlet', $items[9] );
 	}
 
 	/**

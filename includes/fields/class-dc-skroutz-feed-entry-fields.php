@@ -20,13 +20,6 @@ class Dicha_Skroutz_Feed_Entry_Fields {
 	private $sources = [];
 
 	/**
-	 * The outlet of each variation of the last group given to group_outlet(): variation id => 'Y', 'N' or ''.
-	 *
-	 * @var array<int, string>
-	 */
-	private $group_outlets = [];
-
-	/**
 	 * @param array<string, mixed> $configs Configs keyed by field, as Optional_Fields::stored_configs() gives them.
 	 */
 	public function __construct( array $configs ) {
@@ -112,7 +105,7 @@ class Dicha_Skroutz_Feed_Entry_Fields {
 
 	/**
 	 * The outlet of an entry: what the variations of its group share when each has a value and they agree, else the parent's.
-	 * Keeps each variation's outlet for variation_outlet() (this group only).
+	 * For an entry without size variations (a size variation gets its own outlet from variation_outlet()).
 	 *
 	 * @param string       $parent_outlet   The parent's outlet, 'Y' or something else.
 	 * @param WC_Product[] $group_variations The variations of the entry.
@@ -120,18 +113,18 @@ class Dicha_Skroutz_Feed_Entry_Fields {
 	 * @return string 'Y' or ''.
 	 */
 	public function group_outlet( string $parent_outlet, array $group_variations ): string {
-		$this->group_outlets = [];
-		$fallback            = Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES === $parent_outlet ? Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES : '';
+		$fallback = Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES === $parent_outlet ? Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES : '';
 
 		if ( ! $this->reads_variations() || [] === $group_variations ) {
 			return $fallback;
 		}
 
+		$shared = [];
 		foreach ( $group_variations as $variation ) {
-			$this->group_outlets[ $variation->get_id() ] = $this->variation_value( $variation );
+			$shared[ $this->variation_value( $variation ) ] = true;
 		}
 
-		$shared = array_unique( $this->group_outlets );
+		$shared = array_keys( $shared );
 		if ( 1 !== count( $shared ) || '' === reset( $shared ) ) {
 			return $fallback;
 		}
@@ -157,26 +150,21 @@ class Dicha_Skroutz_Feed_Entry_Fields {
 	}
 
 	/**
-	 * The outlet of a size variation when it differs from its entry: 'Y' under an entry that is not outlet, 'N' under one that is.
+	 * The outlet of a size `<variation>`: its own value, else the parent's. Only Y is written, a variation that is not outlet gets nothing.
 	 *
-	 * @param WC_Product $variation    The variation.
-	 * @param string     $entry_outlet The entry's outlet ('Y' or '').
+	 * @param WC_Product $variation     The variation.
+	 * @param string     $parent_outlet The parent's outlet ('Y' or something else).
 	 *
-	 * @return string 'Y', 'N' or ''.
+	 * @return string 'Y' or ''.
 	 */
-	public function variation_outlet( WC_Product $variation, string $entry_outlet ): string {
-		if ( ! $this->reads_variations() ) {
-			return '';
+	public function variation_outlet( WC_Product $variation, string $parent_outlet ): string {
+		$value = $this->reads_variations() ? $this->variation_value( $variation ) : '';
+
+		if ( '' === $value ) {
+			$value = $parent_outlet;
 		}
 
-		$id    = $variation->get_id();
-		$value = $this->group_outlets[ $id ] ?? $this->variation_value( $variation );
-
-		if ( Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES !== $entry_outlet ) {
-			return Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES === $value ? $value : '';
-		}
-
-		return Dicha_Skroutz_Feed_Field_Formats::OUTLET_NO === $value ? $value : '';
+		return Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES === $value ? Dicha_Skroutz_Feed_Field_Formats::OUTLET_YES : '';
 	}
 
 	/**

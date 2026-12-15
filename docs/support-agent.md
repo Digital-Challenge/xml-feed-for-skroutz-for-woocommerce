@@ -91,7 +91,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ### Το Outlet ή το Expiration Date δεν φαίνεται στο feed (spec 014)
 
-- Τα nodes είναι `outlet` και `expiration_date` (στο τέλος του προϊόντος), και `outlet` μέσα σε `<variation>` μεγέθους. Το `outlet` γράφεται **μόνο** ως `Y`: ένα προϊόν που δεν είναι outlet δεν παίρνει node. Το `N` γράφεται μόνο μέσα σε `<variation>` ενός entry που είναι `Y`.
+- Τα nodes είναι `outlet` και `expiration_date` (στο τέλος του προϊόντος), και `outlet` μέσα σε `<variation>` μεγέθους. Το `outlet` γράφεται **μόνο** ως `Y`: ένα προϊόν που δεν είναι outlet δεν παίρνει node. Το `N` δεν γράφεται ποτέ.
 - Σειρά ελέγχου:
   1. Το προϊόν μπαίνει στο feed; Αν λείπει (χωρίς εικόνα, κωδικός 40, εκτός αποθέματος, φίλτρο, κ.λπ.), δεν γράφονται ούτε τα δύο πεδία του. Δες "Προϊόν λείπει από το feed".
   2. Η πηγή: `get-status` → `optional_fields` ή `list-settings` με `setting` `outlet` / `expiration_date`. Χωρίς AI: `php wp-cli option get dicha_skroutz_feed_outlet --format=json`.
@@ -100,10 +100,10 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
   5. `source` `meta`: το `meta_key` υπάρχει στο προϊόν (και στις παραλλαγές για Outlet). Αναγνωρίζονται: outlet `Y`, `Yes`, `1`, `true`, `on`, `Ναι`· όχι outlet `N`, `No`, `0`, `false`, `off`, `Όχι`, `Οχι` (κάθε πεζότητα). Άλλη τιμή (π.χ. `maybe`) αγνοείται, χωρίς προειδοποίηση.
   6. **Ημερομηνία που δεν είναι `YYYY-MM-DD`.** Το feed γράφει ως `YYYY-MM-DD` τα `YYYY-MM-DD`, `YYYYMMDD`, `YYYY-MM-DD HH:MM:SS` (ή με `T`), `YYYY/MM/DD`, `DD/MM/YYYY`, `DD-MM-YYYY`, `DD.MM.YYYY` (πρώτα η ημέρα, ποτέ μήνας πρώτος) και Unix time 9 ή 10 ψηφίων. Μη έγκυρη ημερομηνία (π.χ. `31/02/2027`) ή άλλο κείμενο γράφεται όπως είναι, με προειδοποίηση `expiration_date.date_format`. Η προειδοποίηση φαίνεται στο `preview-product-entry` / `explain-product`. Μια τιμή που ήδη έχει περάσει γράφεται κανονικά.
   7. **Η ημερομηνία είναι σε παραλλαγή.** Το Expiration Date διαβάζεται μόνο από το προϊόν (το parent στα variable), ποτέ από παραλλαγές, και οι παραλλαγές δεν έχουν πεδίο. Το `update-product-fields` με `expiration_date` σε παραλλαγή αρνείται: `Expiration Date is set on the parent product <id>.`
-  8. Outlet σε προϊόν με παραλλαγές: η τιμή του entry είναι αυτή που μοιράζονται όλες οι παραλλαγές της ομάδας όταν όλες έχουν δική τους και συμφωνούν (όλες Yes → `Y`, όλες No → τίποτα), αλλιώς του προϊόντος. Μια παραλλαγή μεγέθους παίρνει δικό της `<outlet>` μόνο όταν διαφέρει από το entry. Αν όλα τα μεγέθη είναι `yes` και το προϊόν όχι, το `Y` γράφεται μία φορά στο προϊόν και κανένα μέγεθος δεν έχει `<outlet>`.
+  8. Outlet σε προϊόν με παραλλαγές: αν το προϊόν έχει παραλλαγές μεγέθους, δεν γράφεται `<outlet>` στο προϊόν· κάθε `<variation>` παίρνει `<outlet>Y</outlet>` όταν η δική της τιμή είναι yes, ή όταν δεν έχει δική της ("Same as parent") και το προϊόν είναι outlet. Παραλλαγή με `no` ή χωρίς outlet δεν παίρνει node (ποτέ `N`). Το ίδιο ισχύει για κάθε entry χρώματος που εξάγεται ως δικό του προϊόν. Σε προϊόν χωρίς παραλλαγές μεγέθους, το `<outlet>Y</outlet>` στο προϊόν είναι η τιμή που μοιράζονται όλες οι παραλλαγές της ομάδας όταν όλες έχουν δική τους και συμφωνούν (όλες Yes → `Y`, όλες No → τίποτα), αλλιώς του προϊόντος.
   9. Το feed να έχει ξαναδημιουργηθεί (**Last XML feed generated at:**).
 - Αν όλα είναι σωστά αλλά το node λείπει, ψάξε φίλτρο developer στο `dicha_skroutz_feed_custom_node_data` (βλέπει τα νέα κλειδιά, και τα items των παραλλαγών) ή στο `dicha_skroutz_feed_custom_options` (κλειδί `optional_fields`).
-- Κλιμάκωση: αν το validator του Skroutz αρνείται το αρχείο λόγω `<outlet>` σε ένα μόνο προϊόν ή `<outlet>N</outlet>` σε παραλλαγή. Αυτό δεν έχει επαληθευτεί (spec 014, UNVERIFIED): developer.
+- Κλιμάκωση: αν το validator του Skroutz αρνείται το αρχείο λόγω `<outlet>` σε ένα μόνο προϊόν ή `<outlet>Y</outlet>` σε παραλλαγές. Αυτό δεν έχει επαληθευτεί (spec 014, UNVERIFIED): developer.
 
 ### Ο πελάτης ρωτά "μπορώ να βάλω πολλά προϊόντα outlet μαζί;"
 
@@ -827,7 +827,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 
 | Πεδίο | `source` που δέχεται | Τι γράφεται |
 |---|---|---|
-| `outlet` | `""`, `tag`, `meta`, `plugin_field` | Node `outlet` = `Y` μόνο. Ποτέ `N` σε επίπεδο προϊόντος. Σε size `<variation>` το `<outlet>` γράφεται `Y` ή `N` όταν διαφέρει από το entry (`N` μόνο όταν το entry είναι `Y`). |
+| `outlet` | `""`, `tag`, `meta`, `plugin_field` | Node `outlet` = `Y` μόνο. Ποτέ `N` σε επίπεδο προϊόντος. Σε προϊόν με παραλλαγές μεγέθους το `<outlet>` γράφεται `Y` μέσα σε κάθε `<variation>` που είναι outlet (δική της τιμή, αλλιώς του προϊόντος) και όχι στο προϊόν. Ποτέ `N`. |
 | `expiration_date` | `""`, `meta`, `plugin_field` | Node `expiration_date` (CDATA, έως 255), από το προϊόν ή το parent, για κάθε entry του variable προϊόντος. Ποτέ από παραλλαγή. |
 
 - `tag`: ο term id μιας ετικέτας προϊόντος ως ψηφία. Ταιριάζει μόνο στο προϊόν (όχι στην παραλλαγή). Με WPML ταιριάζει και το id της ελληνικής μετάφρασης της ετικέτας.
@@ -852,7 +852,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 | `expiration_date.max_length` | `The value is longer than Skroutz allows.` | Πάνω από 255 χαρακτήρες. |
 | `expiration_date.date_format` | `The date is not in the format YYYY-MM-DD that Skroutz recommends.` | Η τιμή δεν είναι έγκυρη ημερομηνία `YYYY-MM-DD` (δεν μετατράπηκε). |
 
-`get-skroutz-feed-rules` έχει πλέον 36 ενότητες: `{ "sections": [ "outlet" ] }` (ή `expiration_date`, `variation_outlet`). Το Skroutz γράφει μήκος 1 αλλά δέχεται `Y`, `N`, `Yes`, `No`: το πρόσθετο γράφει `Y`/`N`.
+`get-skroutz-feed-rules` έχει πλέον 36 ενότητες: `{ "sections": [ "outlet" ] }` (ή `expiration_date`, `variation_outlet`). Το Skroutz γράφει μήκος 1 αλλά δέχεται `Y`, `N`, `Yes`, `No`: το πρόσθετο γράφει μόνο `Y`.
 
 #### `update-product-fields` (write, επίπεδο `read_changes`, `destructive` false)
 
@@ -872,7 +872,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 - Μέχρι 50 στοιχεία ανά κλήση του `update-product-fields`.
 - Με πολλά προϊόντα και ημερομηνία ή Outlet σε όλα, η μνήμη του βήματος XML αυξάνεται (έως περίπου 350 MB στο χειρότερο σενάριο σε 290.000 nodes, εκτός `memory_limit`). Μαζί με τα πεδία του spec 013 μπορεί να φτάσει περίπου 1,1 GB: σε hosting με όριο διεργασίας η δημιουργία μπορεί να σταματήσει χωρίς σφάλμα PHP (βλ. "Η δημιουργία του feed σταματά χωρίς σφάλμα...").
 - Δεν υπάρχει: ημερομηνία ανά παραλλαγή, εξαίρεση προϊόντων με ληγμένη ημερομηνία, γρήγορη/μαζική επεξεργασία, στήλη στη λίστα προϊόντων, εισαγωγή CSV των νέων meta.
-- Δεν έχει επαληθευτεί: αν το Skroutz κρατά ένα προϊόν outlet όταν το `<outlet>` χαθεί, πώς αντιμετωπίζει ληγμένη ή μη `YYYY-MM-DD` ημερομηνία, και αν ο validator (`validator.skroutz.gr`) δέχεται `<outlet>` σε ένα μόνο προϊόν ή `<outlet>N</outlet>` σε παραλλαγή. Αναφορά πελάτη για απόρριψη πηγαίνει σε developer.
+- Δεν έχει επαληθευτεί: αν το Skroutz κρατά ένα προϊόν outlet όταν το `<outlet>` χαθεί, πώς αντιμετωπίζει ληγμένη ή μη `YYYY-MM-DD` ημερομηνία, και αν ο validator (`validator.skroutz.gr`) δέχεται `<outlet>` σε ένα μόνο προϊόν ή `<outlet>Y</outlet>` σε παραλλαγή. Αναφορά πελάτη για απόρριψη πηγαίνει σε developer.
 
 ### Specifications (spec 016)
 

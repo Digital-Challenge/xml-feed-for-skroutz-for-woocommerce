@@ -131,6 +131,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 *Release Date - 14 Dec 2026*
 * Dev: One class (`Dicha_Skroutz_Feed_Product_Fields`) shows and saves the five Skroutz product fields; Quick Edit "Default availability" now removes the stored value, like the product screen and Bulk Edit.
 * Dev: For a variable product with several groups (colour and size), the group price is the lowest price of the group's own variations, so a `dicha_skroutz_feed_custom_price` callback that changes only the variable parent's price no longer affects those groups: change the variations' price too (the filter runs for each variation).
+* Fix: Outlet is written only as "Y", never "N": at the top of a simple product, and inside each size variation that is outlet (its own setting, else the product's), with no outlet on the variable product itself.
 * Fix: Product descriptions in the feed are plain text as written in the shop: no backslash before an apostrophe, and "&" is no longer shown as "&amp;".
 * Fix: The free shipping limit is checked against the price of each product group in the feed (each colour group, and colour-only products as simple ones), using only the variations that stay in the feed, not the lowest price of the whole product.
 * Fix: Brand, colour and other names with "&" are written to the feed once, not as "&amp;amp;", and a bare "&" in a field no longer breaks the XML.

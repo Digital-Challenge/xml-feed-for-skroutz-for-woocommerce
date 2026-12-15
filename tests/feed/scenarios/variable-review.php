@@ -259,6 +259,60 @@ return [
 		'pinned'   => '',
 	],
 
+	// Outlet yes on the parent (meta key), sizes mixed: no outlet at the top; each size that resolves to yes (its own value,
+	// or the parent's when it has none) says Y inside its variation; the size set to no has none; N is never written.
+	[
+		'id'       => 'variable/outlet-parent-yes-mixed-sizes',
+		'profile'  => 'base',
+		'settings' => [
+			'dicha_skroutz_feed_outlet' => $field( 'meta', [ 'meta_key' => 'dcs_outlet' ] ),
+		],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $tax, $att, $make, $stocked ): array {
+			$t = $tax( $f );
+
+			return $make(
+				$f,
+				'DCS Outlet Mixed',
+				'DCS-OMX',
+				[ $t['size'] => $att( [ 'S', 'M', 'L' ] ) ],
+				[
+					'omx-s' => $stocked( [ $t['size'] => 'S' ], 3, 'DCS-OMX-S' ) + [ 'meta' => [ 'dcs_outlet' => 'N' ] ],
+					'omx-m' => $stocked( [ $t['size'] => 'M' ], 4, 'DCS-OMX-M' ),
+					'omx-l' => $stocked( [ $t['size'] => 'L' ], 5, 'DCS-OMX-L' ) + [ 'meta' => [ 'dcs_outlet' => 'Y' ] ],
+				],
+				[ 'meta' => [ 'dcs_outlet' => 'Y' ] ]
+			);
+		},
+		'preview'  => [ 'p' ],
+		'expect'   => [
+			'in_query' => [ 'p' ],
+			'products' => [
+				$product(
+					'{id:p}',
+					'DCS Outlet Mixed',
+					'{link:p}',
+					'50',
+					'DCS-OMX',
+					'12',
+					[
+						[ 'size', 'S,M,L' ],
+						[
+							'variations',
+							[
+								$var( 'omx-s', 'S', '3', '50', '{qarg:pa_dcs-size=S}', 'DCS-OMX-S' ),
+								array_merge( $var( 'omx-m', 'M', '4', '50', '{qarg:pa_dcs-size=M}', 'DCS-OMX-M' ), [ [ 'outlet', 'Y' ] ] ),
+								array_merge( $var( 'omx-l', 'L', '5', '50', '{qarg:pa_dcs-size=L}', 'DCS-OMX-L' ), [ [ 'outlet', 'Y' ] ] ),
+							],
+						],
+					]
+				),
+			],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
+
 	// A colour attribute on the parent that no variation uses: no colour group is made; the sizes still nest. The
 	// several terms are written joined with "/" in the order of their names (what the plugin does, not a Skroutz rule).
 	[

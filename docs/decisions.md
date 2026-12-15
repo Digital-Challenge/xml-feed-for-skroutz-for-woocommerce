@@ -323,6 +323,12 @@ architect" lists what Theo left open.
     - No record of product changes (Theo, 2026-12-05, after the review). The product field log and
       `list-product-field-changes` are removed, together with F-UP-014-01. `update-product-fields` keeps nothing, as a
       save on the product screen (spec 014, open question 11).
+  - **Outlet only `Y`, inside each size variation (Theo, 2026-12-15, fix/outlet-only-yes, PR #28;
+    supersedes spec 014 decisions 2 and 4 for outlet).** `N` is never written anywhere. A simple product gets
+    `<outlet>Y</outlet>` at top level when outlet. A variable product with size variations gets no top-level
+    `<outlet>`; each `<variation>` that is outlet (its own value, else the parent's: "Same as the product", a tag
+    or no per-variation source) gets `<outlet>Y</outlet>`. Colour entries exported as their own product keep the
+    entry-level node, `Y` only. Why: parent `Y` with one size `N` and the rest empty was unclear for Skroutz.
     - Spec 016 starts in a new session, only after PR #17 is merged into `dev`.
 - **016, Specifications.**
   - Guidance: the user picks specific attributes in a setting, among all the attributes, Size and
