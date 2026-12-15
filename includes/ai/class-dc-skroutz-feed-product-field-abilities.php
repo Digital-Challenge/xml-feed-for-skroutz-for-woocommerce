@@ -107,10 +107,7 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 								'additionalProperties' => false,
 							],
 						],
-						'preview_token' => [
-							'type'        => 'string',
-							'description' => 'Leave out (or empty) to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it.',
-						],
+						'preview_token' => self::token_schema(),
 					],
 					'required'             => [ 'items' ],
 					'additionalProperties' => false,
@@ -525,5 +522,16 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 		}
 
 		return $this->inputs;
+	}
+
+	/**
+	 * The preview_token property of the input: the contract's own entry, a plain string without it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function token_schema(): array {
+		$schema = Dicha_Skroutz_Feed_Abilities::contract()['abilities']['update-setting']['input_schema']['properties']['preview_token'] ?? null;
+
+		return is_array( $schema ) ? $schema : [ 'type' => 'string' ];
 	}
 }

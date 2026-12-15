@@ -174,6 +174,8 @@ class Dicha_Skroutz_Feed_Scan_Window {
 	/**
 	 * Loads the products, their variations and their meta into the caches, and reads the image ids.
 	 *
+	 * Called by `Dicha_Skroutz_Feed_Missing_Data` (the scan) and by `Dicha_Skroutz_Feed_Product_Entry::for_product()`.
+	 *
 	 * @param int[] $product_ids Product ids built now.
 	 * @param int[] $child_ids   Variation ids (published and private) of those products.
 	 *

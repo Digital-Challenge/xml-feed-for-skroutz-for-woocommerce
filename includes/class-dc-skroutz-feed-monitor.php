@@ -232,7 +232,7 @@ class Dicha_Skroutz_Feed_Monitor {
 			do_action( 'dicha_skroutz_feed_alert_triggered', $generation_error, $last_run_display_time );
 		}
 
-		if ( 'disabled' !== get_option( 'dicha_skroutz_feed_log_level' ) ) {
+		if ( 'disabled' !== Dicha_Skroutz_Feed_Log::level() ) {
 			$logger  = wc_get_logger();
 			$context = [ 'source' => DICHA_SKROUTZ_FEED_SLUG . '-generation-alert' ];
 

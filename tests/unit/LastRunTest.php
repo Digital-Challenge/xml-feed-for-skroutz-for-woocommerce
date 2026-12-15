@@ -43,6 +43,16 @@ class LastRunTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * data: the stored format of the option is the integer time, saved without autoload.
+	 */
+	public function test_record_stores_the_integer_time_without_autoload(): void {
+		Dicha_Skroutz_Feed_Last_Run::record( 1797342229 );
+
+		$this->assertSame( [ [ 'update_option', 'dicha_skroutz_feed_last_run', 1797342229, false ] ], $this->option_writes );
+		$this->assertSame( 1797342229, Dicha_Skroutz_Feed_Last_Run::time() );
+	}
+
+	/**
 	 * regression: 0, a negative number or an empty value is never 1970.
 	 */
 	public function test_values_that_are_not_a_positive_time_read_as_never(): void {

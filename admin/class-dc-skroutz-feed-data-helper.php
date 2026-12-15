@@ -40,7 +40,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	 * @return string
 	 */
 	public static function availability_meta_key( string $feed_type ): string {
-		return apply_filters( 'dicha_skroutz_feed_availability_meta_key', 'dicha_skroutz_feed_custom_availability', $feed_type );
+		return apply_filters( 'dicha_skroutz_feed_availability_meta_key', Dicha_Skroutz_Feed_Product_Fields::AVAILABILITY_META, $feed_type );
 	}
 
 
@@ -363,7 +363,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$dicha_skroutz_feed_enable_ean_field = get_option( 'dicha_skroutz_feed_enable_ean_field' );
 
 		if ( wc_string_to_bool( $dicha_skroutz_feed_enable_ean_field ) ) {
-			$ean = $product->get_meta( 'dicha_skroutz_feed_ean_barcode' );
+			$ean = $product->get_meta( Dicha_Skroutz_Feed_Product_Fields::EAN_META );
 		}
 
 		if ( empty( $ean ) && method_exists( $product, 'get_global_unique_id' ) ) {
@@ -400,7 +400,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	public function skroutz_get_price( WC_Product $product ) {
 
 		$global_markup         = $this->options['global_markup'];
-		$product_skroutz_price = max( 0.0, $product->get_meta( 'dicha_skroutz_feed_price' ) );
+		$product_skroutz_price = max( 0.0, $product->get_meta( Dicha_Skroutz_Feed_Product_Fields::PRICE_META ) );
 
 		if ( ! empty( $product_skroutz_price ) ) {
 			$price_incl_tax = wc_get_price_including_tax( $product, [ 'price' => $product_skroutz_price ] );

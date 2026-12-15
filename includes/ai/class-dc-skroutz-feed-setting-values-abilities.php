@@ -53,8 +53,6 @@ class Dicha_Skroutz_Feed_Setting_Values_Abilities {
 
 		return [
 			'list-setting-values' => [
-				'level'         => 'read',
-				'readonly'      => true,
 				'label'         => 'Read the names of the values of a list setting',
 				'description'   => 'The settings filter_categories and filter_tags store term ids (as strings); manufacturer, color, size, title_attributes and specifications store attribute slugs without pa_ (manufacturer and title_attributes also brand taxonomy keys such as pwb-brand). season, size_fit, author and country_of_origin store one attribute slug in the attribute key of their object, and outlet one product tag id in its tag key; to change it send the whole object to update-setting. stored gives the names of the setting\'s current value (path is the parent chain of a category); stored_count over 200 means the rest are not listed: resolve them with values. To add or remove a value, send the whole new list to update-setting. Before asking for the preview, send the proposed list in values and show the person the names in resolved; exists false means a deleted or mistyped value. To find the id or slug of something, send search: it matches the name or the slug, terms come ordered by id, and matches is one page of the values the setting accepts; page with next_offset (null on the last page) and limit (0 to 100, default 50). Nothing is changed.',
 				'input_schema'  => [
@@ -114,10 +112,8 @@ class Dicha_Skroutz_Feed_Setting_Values_Abilities {
 						'next_offset'  => [ 'type' => [ 'integer', 'null' ] ],
 					],
 				],
-				'permission'    => [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ],
-				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'values' ],
-			],
+			] + Dicha_Skroutz_Feed_Product_Abilities::read_access(),
 		];
 	}
 

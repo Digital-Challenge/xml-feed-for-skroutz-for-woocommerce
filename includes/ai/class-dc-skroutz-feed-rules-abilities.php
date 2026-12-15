@@ -31,8 +31,6 @@ class Dicha_Skroutz_Feed_Rules_Abilities {
 
 		return [
 			'get-skroutz-feed-rules' => [
-				'level'         => 'read',
-				'readonly'      => true,
 				'label'         => 'Read the Skroutz XML rules',
 				'description'   => 'Returns the Skroutz XML rules for product data from the rules file shipped with the plugin (the Skroutz field table is authoritative; read on the date in the header). Pass sections (for example the section of a warning) to get only those; without it, every section. available_sections lists them all. Use it to judge what the plugin cannot check.',
 				'input_schema'  => [
@@ -74,10 +72,8 @@ class Dicha_Skroutz_Feed_Rules_Abilities {
 						],
 					],
 				],
-				'permission'    => [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ],
-				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'rules' ],
-			],
+			] + Dicha_Skroutz_Feed_Product_Abilities::read_access(),
 		];
 	}
 

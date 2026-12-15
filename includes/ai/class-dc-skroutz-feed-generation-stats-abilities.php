@@ -41,8 +41,6 @@ class Dicha_Skroutz_Feed_Generation_Stats_Abilities {
 
 		return [
 			'get-generation-stats' => [
-				'level'         => 'read',
-				'readonly'      => true,
 				'label'         => 'Read the last feed generations',
 				'description'   => 'Returns the last feed generations the plugin recorded, newest first (at most 10 for all feed types together): start time, duration in seconds, result (success, failed: the file could not be written, lock_lost: another run took over), what started it (action_scheduler, manual, wp_cli, server_cron, other), products returned by the product query, entries written to the feed (a variable product can give several) and entries skipped because of an error, PHP memory at the start, at the peak and the limit in MB. Peak memory is that of the whole PHP process, so it can include work done before the generation; memory_growth_mb is null when that earlier work reached the peak. A run that crashed or timed out is not recorded: get-status and get-last-errors report those. find-products-missing-data and explain-product tell which products are skipped and why. averages and max are computed only from the success runs among the runs returned (after feed_type and limit); both are null when none of them succeeded.',
 				'input_schema'  => [
@@ -121,10 +119,8 @@ class Dicha_Skroutz_Feed_Generation_Stats_Abilities {
 						],
 					],
 				],
-				'permission'    => [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ],
-				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'stats' ],
-			],
+			] + Dicha_Skroutz_Feed_Product_Abilities::read_access(),
 		];
 	}
 

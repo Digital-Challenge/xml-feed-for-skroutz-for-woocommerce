@@ -45,8 +45,6 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 
 		return [
 			'explain-product'       => [
-				'level'         => 'read',
-				'readonly'      => true,
 				'label'         => 'Explain a product in the Skroutz/BestPrice XML',
 				'description'   => 'Explains a product or variation in the Skroutz/BestPrice feed. Start with whether it is in the feed (verdict, reasons: what to fix and where). Then list the warnings: values of its entry that break an objective Skroutz rule, each with a rule id and the section that get-skroutz-feed-rules returns; warnings never change whether the product is in the feed. Then call get-skroutz-feed-rules for the sections you need and judge the rest yourself (name, category, manufacturer, colour against the image, description). Price and availability are explained too; specifications is the node of its entry (spec name => value), null when it has none. The values are computed now; the feed file changes only at the next generation.',
 				'input_schema'  => $input,
@@ -68,13 +66,9 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 						'changed_since_last_generation' => [ 'type' => 'boolean' ],
 					],
 				],
-				'permission'    => [ __CLASS__, 'can_read' ],
-				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'explain' ],
-			],
+			] + self::read_access(),
 			'preview-product-entry' => [
-				'level'         => 'read',
-				'readonly'      => true,
 				'label'         => 'Preview the XML entry of a product',
 				'description'   => 'Shows the entry of a product or variation as the next generation will write it in the Skroutz/BestPrice XML, without generating the feed. It also lists warnings: values that break an objective Skroutz rule, each with a rule id and its section in get-skroutz-feed-rules. The values are computed now; the feed file changes only at the next generation.',
 				'input_schema'  => $input,
@@ -91,10 +85,22 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 						'computed_at'           => [ 'type' => 'string' ],
 					],
 				],
-				'permission'    => [ __CLASS__, 'can_read' ],
-				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'preview' ],
-			],
+			] + self::read_access(),
+		];
+	}
+
+	/**
+	 * The four keys every read definition shares: access level, annotation, permission, capabilities.
+	 *
+	 * @return array{level: string, readonly: bool, permission: array{0: string, 1: string}, capabilities: string[]}
+	 */
+	public static function read_access(): array {
+		return [
+			'level'        => 'read',
+			'readonly'     => true,
+			'permission'   => [ __CLASS__, 'can_read' ],
+			'capabilities' => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 		];
 	}
 

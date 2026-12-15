@@ -169,7 +169,7 @@ class Dicha_Skroutz_Feed_Product_Checks {
 	public function price( WC_Product $product ): array {
 
 		$markup        = $this->options['global_markup'];
-		$skroutz_price = max( 0.0, (float) $product->get_meta( 'dicha_skroutz_feed_price' ) );
+		$skroutz_price = max( 0.0, (float) $product->get_meta( Dicha_Skroutz_Feed_Product_Fields::PRICE_META ) );
 		$result        = [
 			'source'        => 'shop_price',
 			'skroutz_price' => null,

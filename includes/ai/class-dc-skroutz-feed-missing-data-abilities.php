@@ -38,8 +38,6 @@ class Dicha_Skroutz_Feed_Missing_Data_Abilities {
 	public function definitions(): array {
 		return [
 			'find-products-missing-data' => [
-				'level'         => 'read',
-				'readonly'      => true,
 				'label'         => 'Find products with missing feed data',
 				'description'   => 'Lists the products of the Skroutz/BestPrice feed that lack an EAN, image, category or price, a window of products per call: pass next_cursor as after_id until done is true. Each product lists its problems grouped by field and code: missing (empty in its entry, or the entry is left out of the feed: in_feed false, feed_code 30, 40 or 50, or a variation without a price); with include_invalid also invalid (the value breaks an objective Skroutz rule; rule and section point to get-skroutz-feed-rules); with include_image_size also image_too_small (the main image is under 1000 px on its longer side). Products the feed leaves out for other reasons are not listed: explain-product tells why. If scanned.unmatched is above 0, the list of products left out of the feed is incomplete. The values are computed now; the feed file changes only at the next generation.',
 				'input_schema'  => [
@@ -137,10 +135,8 @@ class Dicha_Skroutz_Feed_Missing_Data_Abilities {
 						'last_generation'    => [ 'type' => [ 'string', 'null' ] ],
 					],
 				],
-				'permission'    => [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ],
-				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'find' ],
-			],
+			] + Dicha_Skroutz_Feed_Product_Abilities::read_access(),
 		];
 	}
 

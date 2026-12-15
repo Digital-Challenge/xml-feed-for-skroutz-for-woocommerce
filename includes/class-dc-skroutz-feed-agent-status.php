@@ -86,7 +86,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			'monitor_enabled'        => wc_string_to_bool( (string) get_option( 'dicha_skroutz_feed_monitor_enabled', '' ) ),
 			'max_hours_before_alert' => Dicha_Skroutz_Feed_Last_Run::max_hours(),
 			'last_alert'             => is_numeric( $alert ) ? $this->iso( (int) $alert ) : null,
-			'log_level'              => (string) get_option( 'dicha_skroutz_feed_log_level', 'minimal' ),
+			'log_level'              => Dicha_Skroutz_Feed_Log::level(),
 		];
 	}
 
@@ -392,7 +392,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return array<string, string>
 	 */
 	private function check_log_level(): array {
-		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) {
+		if ( 'disabled' === Dicha_Skroutz_Feed_Log::level() ) {
 			return $this->check( 'log_level', 'Log level', 'attention', 'Problems are not logged.' );
 		}
 

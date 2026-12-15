@@ -29,6 +29,18 @@ class Dicha_Skroutz_Feed_Last_Run {
 
 
 	/**
+	 * Stores the time of a finished generation: the only writer of the option.
+	 *
+	 * @param int $time Unix time (UTC).
+	 *
+	 * @return void
+	 */
+	public static function record( int $time ): void {
+		update_option( self::OPTION, $time, false );
+	}
+
+
+	/**
 	 * Whether the option exists, with any value.
 	 *
 	 * @return bool

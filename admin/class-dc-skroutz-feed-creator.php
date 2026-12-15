@@ -228,11 +228,9 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$this->lock_lost = true;
 
-		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) return;
-
-		wc_get_logger()->warning(
+		Dicha_Skroutz_Feed_Log::log(
 			sprintf( 'XML generation stopped for feed type %s: the generation lock was lost to another run.', $this->feed_type ),
-			[ 'source' => DICHA_SKROUTZ_FEED_SLUG ]
+			'warning'
 		);
 	}
 
@@ -244,11 +242,9 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function log_generation_refused(): void {
 
-		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) return;
-
-		wc_get_logger()->warning(
+		Dicha_Skroutz_Feed_Log::log(
 			sprintf( 'XML generation skipped for feed type %s: another generation is already running.', $this->feed_type ),
-			[ 'source' => DICHA_SKROUTZ_FEED_SLUG ]
+			'warning'
 		);
 	}
 
@@ -1137,7 +1133,7 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 			else {
 				// detect if "skroutz price" exists at least on one group variation (sufficient to trigger parent price recalculation)
-				if ( ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( 'dicha_skroutz_feed_price' ) ) > 0 ) {
+				if ( ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( Dicha_Skroutz_Feed_Product_Fields::PRICE_META ) ) > 0 ) {
 					$variations_have_skroutz_price = true;
 				}
 
@@ -1360,9 +1356,11 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function write_logs(): void {
 
-		$log_level = get_option( 'dicha_skroutz_feed_log_level', 'minimal' );
+		$log_level = Dicha_Skroutz_Feed_Log::level();
 
 		if ( 'disabled' === $log_level ) return;
+
+		$errors_in_readable_form = [];
 
 		if ( 'full' === $log_level ) {
 			$errors_in_readable_form = array_filter( array_map( [ $this, 'prepare_error_for_printing' ], $this->products_with_errors ) );
@@ -1586,8 +1584,7 @@ class Dicha_Skroutz_Feed_Creator {
 		Dicha_Skroutz_Feed_Folder::protect( $xml_location_path );
 		Dicha_Skroutz_Feed_Folder::remove_stale_temp_files( $xml_location_path, $this->feed_type );
 
-		$feed_filename = Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) . '.xml';
-		$filename_with_path = $xml_location_path . $feed_filename;
+		$filename_with_path = Dicha_Skroutz_Feed_Paths::feed_file_path( Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) );
 
 		// write to temporary files and rename them over the final ones when complete, so nobody downloads a half-written feed
 		$tmp_suffix   = '.' . wp_generate_password( 8, false ) . '.tmp';
@@ -1642,7 +1639,7 @@ class Dicha_Skroutz_Feed_Creator {
 		echo "#========================================================================#\n";
 
 		// save last successful run time in UTC timestamp
-		update_option( 'dicha_skroutz_feed_last_run', current_time( 'timestamp', true ), false );
+		Dicha_Skroutz_Feed_Last_Run::record( time() );
 	}
 
 

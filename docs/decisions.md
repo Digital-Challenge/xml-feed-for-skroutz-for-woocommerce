@@ -23,6 +23,14 @@ each section.
   feed's rule; 2) attribute labels are decoded everywhere and escaped at output; 3) the public
   `Settings_Fields::prepare_attributes_list()` and `Setting_Values::BRAND_TAXONOMIES` are deleted, no wrappers.
   `Dicha_Skroutz_Feed_Brands` is the one brand table; `Attributes::labels()` and `term_names()` exist for spec 023.
+- **Spec 023 (Theo, 2026-12-15, PR #33):** approved; open question 1 answered **no** (changed from the architect's
+  recommendation after Theo asked what it meant): `explain-product` and `preview-product-entry` prime through
+  `Scan_Window::prime()` but keep the image ids of the product getters (`get_image_id()`, `get_gallery_image_ids()`), the
+  ones the feed sends, so their image warnings stay exactly as today; the missing-data scan stays on the meta. The
+  principle of spec 020 holds: the explainer explains the feed. `Dicha_Skroutz_Feed_Log` is the one reader of the log level
+  (default `minimal`), `Last_Run::record()` the one writer of the last run. Left for a separate `fix:` if Theo wants it:
+  `product-checks:172` casts the Skroutz price to float, the feed (`data-helper`, `creator`) does not (spec 023, Out of scope).
+  This ends the series 019 to 023.
 - **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities
   return (DCP-019, DCP-020 code, never edited here); every custom ability and reader of this plugin writes `+00:00`
   (`gmdate( 'c' )`).

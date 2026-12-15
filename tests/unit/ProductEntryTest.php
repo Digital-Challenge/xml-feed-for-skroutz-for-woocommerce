@@ -14,6 +14,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-ent
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-node-warnings.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-entry.php';
 
 class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -38,6 +39,13 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	 * @var bool[]
 	 */
 	private array $primed_terms = [];
+
+	/**
+	 * Stored meta by post id and key; it wins over what the stub derives from the fake product.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $meta = [];
 
 	/**
 	 * Whether wp_using_ext_object_cache() answers true.
@@ -69,6 +77,7 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->products     = [];
 		$this->primed       = [];
 		$this->primed_terms = [];
+		$this->meta         = [];
 		$this->ext_cache    = false;
 		$this->attachments  = [];
 		$this->log          = [];
@@ -114,8 +123,15 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		);
 		Functions\when( 'get_post_meta' )->alias(
-			function ( $id ) {
-				return $this->products[ (int) $id ]->get_image_id();
+			function ( $id, $key = '' ) {
+				$id = (int) $id;
+				if ( isset( $this->meta[ $id ][ $key ] ) ) {
+					return $this->meta[ $id ][ $key ];
+				}
+				if ( '_product_image_gallery' === $key ) {
+					return implode( ',', $this->products[ $id ]->get_gallery_image_ids() );
+				}
+				return $this->products[ $id ]->get_image_id();
 			}
 		);
 	}
@@ -391,7 +407,7 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. Children are primed in chunks of 200, then the unique images above 0 in one batch per 200.
+	 * Kind: logic. The scan window primes the product and the children in chunks of 200, then the unique images above 0 are primed once by image_sizes().
 	 */
 	public function test_children_and_images_are_primed_in_chunks(): void {
 
@@ -404,14 +420,30 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->entry()->for_product( 20 );
 
-		$this->assertCount( 200, $this->primed[0] );
-		$this->assertCount( 50, $this->primed[1] );
-		$this->assertSame( [ 5, 6, 7 ], $this->primed[2] );
-		// The image sizes are read after the priming and prime the same images again (a no-op against a warm cache).
-		$this->assertSame( [ 5, 6, 7 ], $this->primed[3] );
+		$this->assertSame( [ 20 ], $this->primed[0] );
+		$this->assertCount( 200, $this->primed[1] );
+		$this->assertCount( 50, $this->primed[2] );
+		$this->assertSame( [ 5, 7, 6 ], $this->primed[3] );
 		$this->assertCount( 4, $this->primed );
-		// The variation data store reads the shipping class term of each variation: the children are primed with their terms, the images are not.
-		$this->assertSame( [ true, true, false, false ], $this->primed_terms );
+		// The variation data store reads the shipping class term of each variation: the products and children are primed with their terms, the images are not.
+		$this->assertSame( [ true, true, true, false ], $this->primed_terms );
+	}
+
+	/**
+	 * Kind: regression. The images the feed reads through the getters are kept when the stored meta differs.
+	 */
+	public function test_getter_images_are_primed_besides_the_stored_ones(): void {
+
+		$this->add( new WC_Product_Simple( [ 'id' => 7, 'image_id' => 9 ] ) );
+		$this->meta[7] = [
+			'_thumbnail_id'          => '5',
+			'_product_image_gallery' => '',
+		];
+		$this->creator_returns( [] );
+
+		$this->entry()->for_product( 7 );
+
+		$this->assertSame( [ 5, 9 ], end( $this->primed ) );
 	}
 
 	/**

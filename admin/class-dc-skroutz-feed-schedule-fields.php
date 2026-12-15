@@ -182,7 +182,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 	 */
 	public function dicha_skroutz_feed_log_level_callback(): void {
 
-		$current_val = get_option( 'dicha_skroutz_feed_log_level', 'minimal' );
+		$current_val = Dicha_Skroutz_Feed_Log::level();
 		$options     = [
 			'disabled' => __( 'No logging', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'minimal'  => __( 'Basic logging', 'xml-feed-for-skroutz-for-woocommerce' ),

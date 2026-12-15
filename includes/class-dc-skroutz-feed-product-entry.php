@@ -24,7 +24,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 	const MAX_VARIATIONS_PER_NODE = 200;
 	const MAX_SKIPPED             = 50;
 	const MAX_DESCRIPTION         = 1000;
-	const PRIME_CHUNK             = 200;
 
 	/**
 	 * The creator that builds the entry, or null to create one for the feed type "skroutz".
@@ -106,7 +105,9 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			return $unavailable;
 		}
 
-		$image_ids   = $this->prime_caches( $root, $children );
+		$image_ids   = ( new Dicha_Skroutz_Feed_Scan_Window() )->prime( [ (int) $root->get_id() ], $children );
+		$image_ids   = array_merge( $image_ids, [ (int) $root->get_image_id() ], array_map( 'intval', (array) $root->get_gallery_image_ids() ) );
+		$image_ids   = array_values( array_unique( array_filter( $image_ids, fn( $id ) => $id > 0 ) ) );
 		$image_sizes = Dicha_Skroutz_Feed_Node_Warnings::image_sizes( $image_ids );
 
 		$creator = $this->creator ? $this->creator : new Dicha_Skroutz_Feed_Creator( 'skroutz' );
@@ -294,36 +295,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			'name'   => (string) ( $item['name'] ?? '' ),
 			'errors' => $errors,
 		];
-	}
-
-
-	/**
-	 * Loads the children and the images of the product into the caches in chunks, so that the build reads them without a query each.
-	 *
-	 * @param WC_Product $root     The simple product or the parent.
-	 * @param int[]      $children The ids of the variations.
-	 *
-	 * @return int[] The ids of the images primed.
-	 */
-	private function prime_caches( WC_Product $root, array $children ): array {
-
-		foreach ( array_chunk( $children, self::PRIME_CHUNK ) as $chunk ) {
-			_prime_post_caches( $chunk, true, true );
-		}
-
-		$image_ids = array_map( 'intval', array_merge( [ $root->get_image_id() ], (array) $root->get_gallery_image_ids() ) );
-
-		foreach ( $children as $child_id ) {
-			$image_ids[] = (int) get_post_meta( $child_id, '_thumbnail_id', true );
-		}
-
-		$image_ids = array_values( array_unique( array_filter( $image_ids, fn( $id ) => $id > 0 ) ) );
-
-		foreach ( array_chunk( $image_ids, self::PRIME_CHUNK ) as $chunk ) {
-			_prime_post_caches( $chunk, false, true );
-		}
-
-		return $image_ids;
 	}
 
 
