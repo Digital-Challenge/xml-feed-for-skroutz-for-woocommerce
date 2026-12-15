@@ -64,7 +64,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	public function details(): array {
 		$file     = $this->feed_file();
 		$cron     = $this->cron();
-		$last_run = $this->last_run();
+		$last_run = Dicha_Skroutz_Feed_Last_Run::time();
 		$next     = $this->next_generation();
 		$alert    = get_option( 'dicha_skroutz_feed_last_alert_time' );
 		$modified = is_file( $file ) ? filemtime( $file ) : false;
@@ -82,9 +82,9 @@ class Dicha_Skroutz_Feed_Agent_Status {
 				'minute' => is_array( $cron ) && isset( $cron['m'] ) && is_numeric( $cron['m'] ) ? (int) $cron['m'] : 50,
 			],
 			'next_generation'        => $next ? $this->iso( $next ) : null,
-			'generation_running'     => null !== $lock && ! $this->lock_is_stale( $lock ),
+			'generation_running'     => null !== $lock && ! Dicha_Skroutz_Feed_Generation_Lock::is_stale( $lock, time() ),
 			'monitor_enabled'        => wc_string_to_bool( (string) get_option( 'dicha_skroutz_feed_monitor_enabled', '' ) ),
-			'max_hours_before_alert' => $this->max_hours(),
+			'max_hours_before_alert' => Dicha_Skroutz_Feed_Last_Run::max_hours(),
 			'last_alert'             => is_numeric( $alert ) ? $this->iso( (int) $alert ) : null,
 			'log_level'              => (string) get_option( 'dicha_skroutz_feed_log_level', 'minimal' ),
 		];
@@ -153,7 +153,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		unset( $since );
 
 		$errors   = [];
-		$last_run = $this->last_run();
+		$last_run = Dicha_Skroutz_Feed_Last_Run::time();
 		$where    = admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG );
 		$entity   = [
 			'type' => 'feed',
@@ -175,13 +175,11 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			];
 		}
 
-		$stale_from = $last_run + (int) floor( $this->max_hours() * HOUR_IN_SECONDS );
-
-		if ( time() > $stale_from ) {
+		if ( Dicha_Skroutz_Feed_Last_Run::is_stale( time() ) ) {
 			$errors[] = [
 				'time'    => $this->iso( $last_run ),
 				'code'    => 'feed_stale',
-				'message' => 'The feed was last generated ' . $this->age( $last_run ) . ' ago, more than the ' . $this->max_hours() . ' hours before an alert.',
+				'message' => 'The feed was last generated ' . $this->age( $last_run ) . ' ago, more than the ' . Dicha_Skroutz_Feed_Last_Run::max_hours() . ' hours before an alert.',
 				'count'   => 1,
 				'entity'  => $entity,
 				'where'   => $where,
@@ -212,14 +210,14 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		if ( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK === $hook ) {
 			$cron      = $this->cron();
 			$hours     = is_array( $cron ) && isset( $cron['h'] ) && is_numeric( $cron['h'] ) && (int) $cron['h'] > 0 ? (int) $cron['h'] : 24;
-			$last_run  = $this->last_run();
+			$last_run  = Dicha_Skroutz_Feed_Last_Run::time();
 			$lock_time = $this->lock_time();
 
 			if ( null !== $last_run && $last_run >= $time && $last_run <= $time + $hours * HOUR_IN_SECONDS ) {
 				$code    = 'timed_out_by_scheduler';
 				$message = 'Action Scheduler marked the job failed after 300 s, but the feed was generated at ' . $this->iso( $last_run ) . '.';
 			}
-			elseif ( null !== $lock_time && ! $this->lock_is_stale( $lock_time ) && $lock_time > $time ) {
+			elseif ( null !== $lock_time && ! Dicha_Skroutz_Feed_Generation_Lock::is_stale( $lock_time, time() ) && $lock_time > $time ) {
 				$code    = 'timed_out_by_scheduler';
 				$message = 'Action Scheduler marked the job failed after 300 s, but the generation is still running.';
 			}
@@ -251,7 +249,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			return $this->check( 'feed_file', 'Feed file', 'ok', 'The feed file exists.' );
 		}
 
-		if ( null !== $this->last_run() ) {
+		if ( null !== Dicha_Skroutz_Feed_Last_Run::time() ) {
 			return $this->check( 'feed_file', 'Feed file', 'error', 'The feed was generated before, but its file is missing.' );
 		}
 
@@ -265,7 +263,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return array<string, string>
 	 */
 	private function check_feed_fresh(): array {
-		$last_run = $this->last_run();
+		$last_run = Dicha_Skroutz_Feed_Last_Run::time();
 
 		if ( null === $last_run ) {
 			return $this->check( 'feed_fresh', 'Feed freshness', 'attention', 'The feed has never been generated.' );
@@ -273,11 +271,11 @@ class Dicha_Skroutz_Feed_Agent_Status {
 
 		$age = $this->age( $last_run );
 
-		if ( ( time() - $last_run ) <= $this->max_hours() * HOUR_IN_SECONDS ) {
+		if ( ! Dicha_Skroutz_Feed_Last_Run::is_stale( time() ) ) {
 			return $this->check( 'feed_fresh', 'Feed freshness', 'ok', 'The feed was generated ' . $age . ' ago.' );
 		}
 
-		$message = 'The feed was generated ' . $age . ' ago, more than the ' . $this->max_hours() . ' hours before an alert.';
+		$message = 'The feed was generated ' . $age . ' ago, more than the ' . Dicha_Skroutz_Feed_Last_Run::max_hours() . ' hours before an alert.';
 		if ( get_option( 'dicha_skroutz_feed_last_alert_time' ) ) {
 			$message .= ' An alert was sent.';
 		}
@@ -360,7 +358,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			return $this->check( 'generation_running', $label, 'ok', 'Not running.' );
 		}
 
-		if ( $this->lock_is_stale( $lock ) ) {
+		if ( Dicha_Skroutz_Feed_Generation_Lock::is_stale( $lock, time() ) ) {
 			return $this->check( 'generation_running', $label, 'attention', 'Stale lock, the next run takes it over.' );
 		}
 
@@ -505,47 +503,14 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return int|null
 	 */
 	private function lock_time(): ?int {
-		global $wpdb;
-
 		if ( $this->lock_read ) {
 			return $this->lock_time;
 		}
 
-		$value = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
-				Dicha_Skroutz_Feed_Generation_Lock::OPTION_PREFIX . 'skroutz'
-			)
-		);
-
 		$this->lock_read = true;
-		$this->lock_time = is_string( $value ) && '' !== $value ? (int) $value : null;
+		$this->lock_time = Dicha_Skroutz_Feed_Generation_Lock::read_time( 'skroutz' );
 
 		return $this->lock_time;
-	}
-
-
-	/**
-	 * Whether a lock time is older than the time after which a run is taken over.
-	 *
-	 * @param int $lock_time Unix time of the lock.
-	 *
-	 * @return bool
-	 */
-	private function lock_is_stale( int $lock_time ): bool {
-		return ( time() - $lock_time ) >= Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER;
-	}
-
-
-	/**
-	 * Unix time of the last successful generation, null when never.
-	 *
-	 * @return int|null
-	 */
-	private function last_run(): ?int {
-		$last_run = get_option( 'dicha_skroutz_feed_last_run' );
-
-		return is_numeric( $last_run ) ? (int) $last_run : null;
 	}
 
 
@@ -556,21 +521,10 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return string
 	 */
 	private function feed_file(): string {
-		$folder = Dicha_Skroutz_Feed_Paths::get_default_feed_filepath();
-		$file   = $folder . Dicha_Skroutz_Feed_Paths::get_feed_filename() . '.xml';
-		$old    = Dicha_Skroutz_Feed_Paths::get_old_feed_filename();
+		$file = Dicha_Skroutz_Feed_Paths::feed_file_path( Dicha_Skroutz_Feed_Paths::get_feed_filename() );
+		$old  = Dicha_Skroutz_Feed_Paths::get_old_feed_filename();
 
-		return '' !== $old && ! is_file( $file ) && is_file( $folder . $old . '.xml' ) ? $folder . $old . '.xml' : $file;
-	}
-
-
-	/**
-	 * Hours without a generation before the monitor alerts (the plugin's filter).
-	 *
-	 * @return float
-	 */
-	private function max_hours(): float {
-		return (float) apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
+		return '' !== $old && ! is_file( $file ) && is_file( Dicha_Skroutz_Feed_Paths::feed_file_path( $old ) ) ? Dicha_Skroutz_Feed_Paths::feed_file_path( $old ) : $file;
 	}
 
 

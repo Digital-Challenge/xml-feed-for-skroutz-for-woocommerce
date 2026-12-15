@@ -166,18 +166,7 @@ class Dicha_Skroutz_Feed_Monitor {
 	 */
 	public static function get_last_run_display_time(): string {
 
-		$last_run = get_option( 'dicha_skroutz_feed_last_run' );
-
-		if ( ! $last_run ) return '';
-
-		if ( is_numeric( $last_run ) ) {
-
-			$last_run   = get_date_from_gmt( date( 'Y-m-d H:i:s', $last_run ), 'd/m/Y H:i:s' );
-			$gmt_offset = get_option( 'gmt_offset', 0 );
-			$last_run   .= " UTC+$gmt_offset";
-		}
-
-		return $last_run;
+		return Dicha_Skroutz_Feed_Last_Run::display();
 	}
 
 
@@ -188,28 +177,11 @@ class Dicha_Skroutz_Feed_Monitor {
 	 */
 	public function check_feed_generation_status(): void {
 
-		$last_run_utc_timestamp = get_option( 'dicha_skroutz_feed_last_run' );
+		if ( null === Dicha_Skroutz_Feed_Last_Run::time() ) return;
 
-		if ( ! is_numeric( $last_run_utc_timestamp ) ) return;
-
-		$current_time_utc       = current_time( 'timestamp', true );
-		$seconds_since_last_run = $current_time_utc - $last_run_utc_timestamp;
-		$generation_error       = $seconds_since_last_run > $this->get_max_seconds_allowed_not_generated();
+		$generation_error = Dicha_Skroutz_Feed_Last_Run::is_stale( current_time( 'timestamp', true ) );
 
 		$this->maybe_send_alert_about_xml_generation( $generation_error );
-	}
-
-
-	/**
-	 * Retrieves the maximum seconds allowed before a specific alert is generated.
-	 *
-	 * @return float The maximum number of seconds allowed.
-	 */
-	private function get_max_seconds_allowed_not_generated(): float {
-
-		$max_hours_allowed = (float) apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
-
-		return floor( $max_hours_allowed * HOUR_IN_SECONDS );
 	}
 
 

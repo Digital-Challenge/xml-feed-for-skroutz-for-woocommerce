@@ -275,6 +275,18 @@ class MissingDataTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: the 1.0.x text in the last-run option gives no last generation, not 1970.
+	 */
+	public function test_last_generation_is_null_for_the_1_0_x_text(): void {
+		Functions\when( 'get_option' )->justReturn( '15/12/2024 10:00:00' );
+		$this->window_of( [ 1 => [] ], [ 'in_query' => [ 1 ], 'nodes' => [ '1' => $this->node( [] ) ], 'errors' => [] ] );
+
+		$result = $this->scanner()->scan( 0, 10, false, false );
+
+		$this->assertNull( $result['last_generation'] );
+	}
+
+	/**
 	 * logic: limit is clamped to 1..100 and a child without a price is found from the primed caches, disabled ones are not.
 	 */
 	public function test_limit_is_clamped_and_disabled_children_are_not_reported(): void {

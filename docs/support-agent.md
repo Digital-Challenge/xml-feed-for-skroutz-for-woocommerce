@@ -415,7 +415,7 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 | AI assistant access (σελίδα Digital Challenge → AI assistant) | `dicha_skroutz_feed_agent_access` | `off`, `read`, `read_changes` | `off` | Επίπεδο πρόσβασης βοηθού AI. Δεν αλλάζει από ability. Δεν είναι στη σελίδα του πρόσθετου. |
 | AI assistant access until | `dicha_skroutz_feed_agent_access_until` | Unix time ή `permanent` | κενό | Λήξη των αλλαγών (24 ώρες ή μόνιμα). Γράφεται μόνο από τη φόρμα της πρόσβασης. |
 
-Εσωτερικές options (όχι από οθόνη): `dicha_skroutz_feed_last_run` (UTC timestamp τελευταίας επιτυχίας), `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_generation_lock_<feed_type>`.
+Εσωτερικές options (όχι από οθόνη): `dicha_skroutz_feed_last_run` (UTC timestamp τελευταίας επιτυχίας· τιμή που δεν είναι θετικός χρόνος, δηλαδή κενή, `0`, αρνητική ή το παλιό κείμενο της 1.0.x όπως `15/12/2024 10:00:00`, διαβάζεται παντού ως «ποτέ»: `null`), `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_generation_lock_<feed_type>`.
 
 Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_availability` (πεδίο "Skroutz Availability" στην καρτέλα "Export Feeds"), `dicha_skroutz_feed_ean_barcode` ("EAN/Barcode"), `dicha_skroutz_feed_price` ("Skroutz Price"). Spec 014: `dicha_skroutz_feed_is_outlet` ("Skroutz outlet": σε προϊόν `yes` ή απών, σε παραλλαγή `yes`, `no` ή απών) και `dicha_skroutz_feed_expiry_date` ("Expiration date", `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα). Αντιγράφονται από το WPML.
 
@@ -490,7 +490,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `id` | Κατάσταση | Μήνυμα | Σημασία και έλεγχος |
 |---|---|---|---|
 | `feed_file` | ok | `The feed file exists.` | Υπάρχει το XML στο `uploads/dc-export-feeds/`. |
-| `feed_file` | error | `The feed was generated before, but its file is missing.` | Υπάρχει `dicha_skroutz_feed_last_run` αλλά λείπει το αρχείο: σβήστηκε. Ανανέωση με "Update XML feed". |
+| `feed_file` | error | `The feed was generated before, but its file is missing.` | Υπάρχει `dicha_skroutz_feed_last_run` με θετικό χρόνο αλλά λείπει το αρχείο: σβήστηκε. (Με `0`, αρνητική τιμή ή το παλιό κείμενο της 1.0.x το `last_run` διαβάζεται ως ποτέ και ο έλεγχος δίνει `attention` `The feed has never been generated.`.) Ανανέωση με "Update XML feed". |
 | `feed_file` | attention | `The feed has never been generated.` | Καμία δημιουργία ακόμα. |
 | `feed_fresh` | ok | `The feed was generated <age> ago.` | Μέσα στο όριο (προεπιλογή 4 ώρες, φίλτρο `dicha_skroutz_feed_max_hours_before_alert`). |
 | `feed_fresh` | attention | `The feed was generated <age> ago, more than the <n> hours before an alert.` (και ` An alert was sent.` αν υπάρχει `dicha_skroutz_feed_last_alert_time`) | Το feed είναι παλιό. Δες `schedule`, `jobs_overdue`, `get-last-errors`. |
@@ -539,7 +539,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `old_file_linked` | `true`: το παλιό αρχείο είναι το ίδιο αρχείο με το ιδιωτικό (hard link). `false`: ξεχωριστό αντίγραφο (host χωρίς hard links: διπλός χώρος, το URL δουλεύει μετά την επόμενη δημιουργία). `null`: δεν μένει παλιό URL |
 | `folder_protected` | boolean: υπάρχει το `index.php` στον φάκελο |
 
-Τα `details` του `get-status` (ποτέ το email, ποτέ το τυχαίο κομμάτι): `feed_url`, `feed_file_name`, `feed_file_bytes`, `feed_modified`, `last_run`, `schedule` (`hours`, `minute`), `next_generation`, `generation_running`, `monitor_enabled`, `max_hours_before_alert`, `last_alert`, `log_level`. Ώρες σε ISO 8601 UTC, ή `null`.
+Τα `details` του `get-status` (ποτέ το email, ποτέ το τυχαίο κομμάτι): `feed_url`, `feed_file_name`, `feed_file_bytes`, `feed_modified`, `last_run` (`null` όταν δεν υπάρχει θετικός χρόνος: καμία δημιουργία ακόμα, `0`, αρνητική τιμή ή το παλιό κείμενο της 1.0.x), `schedule` (`hours`, `minute`), `next_generation`, `generation_running`, `monitor_enabled`, `max_hours_before_alert`, `last_alert`, `log_level`. Ώρες σε ISO 8601 UTC, ή `null`.
 
 **Areas του `get-last-errors`:**
 

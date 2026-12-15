@@ -216,7 +216,7 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 	public function dicha_skroutz_feed_monitor_enabled_callback(): void {
 
 		$current_val       = wc_string_to_bool( get_option( 'dicha_skroutz_feed_monitor_enabled', false ) );
-		$max_hours_allowed = (float) apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
+		$max_hours_allowed = Dicha_Skroutz_Feed_Last_Run::max_hours();
 		?>
 		<label for="dicha_skroutz_feed_monitor_enabled">
 			<input type="checkbox" id="dicha_skroutz_feed_monitor_enabled" name="dicha_skroutz_feed_monitor_enabled" value="yes"<?php checked( $current_val ); ?>>

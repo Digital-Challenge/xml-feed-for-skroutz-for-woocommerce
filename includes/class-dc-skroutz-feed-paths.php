@@ -95,6 +95,17 @@ class Dicha_Skroutz_Feed_Paths {
 
 
 	/**
+	 * The path of a file of the feed folder.
+	 *
+	 * @param string $name The file name without .xml.
+	 */
+	public static function feed_file_path( string $name ): string {
+
+		return self::get_default_feed_filepath() . $name . '.xml';
+	}
+
+
+	/**
 	 * Returns the default XML feed URL.
 	 * This is used only in the manual XML update via the XML Feed Tools section.
 	 *
@@ -102,11 +113,7 @@ class Dicha_Skroutz_Feed_Paths {
 	 */
 	public static function get_default_xml_file_url(): string {
 
-		$uploads_baseurl = wp_upload_dir()['baseurl'];
-		$feed_folder     = self::get_default_feed_upload_folder_name();
-		$feed_filename   = self::get_feed_filename();
-
-		return $uploads_baseurl . '/' . $feed_folder . '/' . $feed_filename . '.xml';
+		return self::get_xml_file_url( self::get_feed_filename() );
 	}
 
 
@@ -117,7 +124,7 @@ class Dicha_Skroutz_Feed_Paths {
 	public static function get_default_xml_file_view_url(): string {
 
 		$url   = self::get_default_xml_file_url();
-		$path  = self::get_default_feed_filepath() . self::get_feed_filename() . '.xml';
+		$path  = self::feed_file_path( self::get_feed_filename() );
 		$mtime = is_file( $path ) ? filemtime( $path ) : false;
 
 		return false === $mtime ? $url : add_query_arg( 'v', $mtime, $url );

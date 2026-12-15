@@ -229,31 +229,6 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. The feed codes map to the reason codes of the contract; an unknown one is node_error.
-	 */
-	public function test_feed_code_table(): void {
-
-		$expected = [
-			'10-1' => 'variation_out_of_stock',
-			'10-2' => 'backorder_excluded',
-			'10-4' => 'variation_excluded_by_filter',
-			'20'   => 'invalid_availability',
-			'60'   => 'availability_hidden',
-			'30'   => 'price_not_positive',
-			'40'   => 'no_image',
-			'50'   => 'no_category',
-			'80-1' => 'no_exportable_variations',
-			'80-2' => 'all_size_variations_skipped',
-			'80-3' => 'variation_data_error',
-			'99'   => 'node_error',
-		];
-
-		foreach ( $expected as $feed_code => $code ) {
-			$this->assertSame( $code, Dicha_Skroutz_Feed_Product_Entry::feed_code_reason( (string) $feed_code )['code'] );
-		}
-	}
-
-	/**
 	 * Kind: logic. An id that is no product, and a variation without a parent, are not found.
 	 */
 	public function test_unknown_id_and_orphan_variation_are_not_found(): void {
@@ -267,6 +242,20 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 			$this->assertInstanceOf( WP_Error::class, $result );
 			$this->assertSame( 'dicha_skroutz_feed_product_not_found', $result->get_error_code() );
 		}
+	}
+
+	/**
+	 * Kind: regression. The 1.0.x text in the last-run option gives no last generation, not 1970.
+	 */
+	public function test_last_generation_is_null_for_the_1_0_x_text(): void {
+
+		Functions\when( 'get_option' )->justReturn( '15/12/2024 10:00:00' );
+		$this->variable_with_group();
+		$this->creator_returns( [ $this->group_node() ] );
+
+		$result = $this->entry()->for_product( 20 );
+
+		$this->assertNull( $result['last_generation'] );
 	}
 
 	/**

@@ -236,7 +236,7 @@ class Dicha_Skroutz_Feed_Folder {
 
 		$base = Dicha_Skroutz_Feed_Paths::get_base_feed_filename( $feed_type );
 
-		return is_file( Dicha_Skroutz_Feed_Paths::get_default_feed_filepath() . $base . '-' . $key . '.xml' );
+		return is_file( Dicha_Skroutz_Feed_Paths::feed_file_path( $base . '-' . $key ) );
 	}
 
 	/**
@@ -306,23 +306,7 @@ class Dicha_Skroutz_Feed_Folder {
 	 */
 	public static function generation_running(): bool {
 
-		global $wpdb;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the lock rows are written by direct queries and must be read fresh
-		$values = $wpdb->get_col(
-			$wpdb->prepare(
-				"SELECT option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
-				$wpdb->esc_like( Dicha_Skroutz_Feed_Generation_Lock::OPTION_PREFIX ) . '%'
-			)
-		);
-
-		foreach ( (array) $values as $value ) {
-			if ( ( time() - (int) $value ) < Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER ) {
-				return true;
-			}
-		}
-
-		return false;
+		return Dicha_Skroutz_Feed_Generation_Lock::any_running( time() );
 	}
 
 	/**

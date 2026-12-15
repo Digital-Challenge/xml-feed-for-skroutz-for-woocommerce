@@ -110,7 +110,6 @@ class Dicha_Skroutz_Feed_Generation_Stats {
 			}
 		}
 
-		$last      = get_option( 'dicha_skroutz_feed_last_run' );
 		$aggregate = self::aggregate( $out );
 
 		return [
@@ -118,7 +117,7 @@ class Dicha_Skroutz_Feed_Generation_Stats {
 			'recorded'        => count( $stored ),
 			'max_runs'        => self::MAX_RUNS,
 			'feed_type'       => $feed_type,
-			'last_generation' => is_numeric( $last ) ? gmdate( 'c', (int) $last ) : null,
+			'last_generation' => Dicha_Skroutz_Feed_Last_Run::iso(),
 			'averages'        => $aggregate['averages'],
 			'max'             => $aggregate['max'],
 		];

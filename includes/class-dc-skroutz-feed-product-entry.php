@@ -83,7 +83,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			'truncated'             => false,
 			'feed_type'             => 'skroutz',
 			'computed_at'           => gmdate( 'c' ),
-			'last_generation'       => $this->last_generation(),
+			'last_generation'       => Dicha_Skroutz_Feed_Last_Run::iso(),
 		];
 
 		if ( ! in_array( $root->get_type(), [ 'simple', 'variable' ], true ) ) {
@@ -218,43 +218,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 
 
 	/**
-	 * Returns the reason code and the English message of a feed code of the creator (requirement 7).
-	 *
-	 * @param string $feed_code The WP_Error code of the creator or the data helper, e.g. "40" or "10-1".
-	 *
-	 * @return array [ 'code' => string, 'message' => string ]; the code is "node_error" with an empty message for an unknown feed code.
-	 */
-	public static function feed_code_reason( string $feed_code ): array {
-
-		$table = [
-			'10-1' => [ 'variation_out_of_stock', 'The variation is out of stock.' ],
-			'10-2' => [ 'backorder_excluded', 'The product is on backorder and the settings leave backorder products out of the feed.' ],
-			'10-4' => [ 'variation_excluded_by_filter', 'A filter (dicha_skroutz_feed_exclude_variation_from_xml) excluded the variation.' ],
-			'20'   => [ 'invalid_availability', 'The availability value is not one of the values Skroutz accepts.' ],
-			'60'   => [ 'availability_hidden', 'The availability is set to "hide from XML".' ],
-			'30'   => [ 'price_not_positive', 'The price must be greater than 0.' ],
-			'40'   => [ 'no_image', 'The product has no image.' ],
-			'50'   => [ 'no_category', 'The product has no category.' ],
-			'80-1' => [ 'no_exportable_variations', 'Every variation has an "Any" size or colour, so none can be written.' ],
-			'80-2' => [ 'all_size_variations_skipped', 'Every size variation has an error or is hidden from the XML.' ],
-			'80-3' => [ 'variation_data_error', 'The variation data has critical errors.' ],
-		];
-
-		if ( isset( $table[ $feed_code ] ) ) {
-			return [
-				'code'    => $table[ $feed_code ][0],
-				'message' => $table[ $feed_code ][1],
-			];
-		}
-
-		return [
-			'code'    => 'node_error',
-			'message' => '',
-		];
-	}
-
-
-	/**
 	 * Cleans one value: string, control characters to spaces, trimmed.
 	 *
 	 * @param mixed $value The value.
@@ -317,7 +280,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			}
 
 			$feed_code = (string) $error->get_error_code();
-			$reason    = self::feed_code_reason( $feed_code );
+			$reason    = Dicha_Skroutz_Feed_Feed_Codes::reason( $feed_code );
 
 			$errors[] = [
 				'feed_code' => $feed_code,
@@ -361,19 +324,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 		}
 
 		return $image_ids;
-	}
-
-
-	/**
-	 * The time of the last generation as ISO 8601 UTC, or null when there was none.
-	 *
-	 * @return string|null
-	 */
-	private function last_generation(): ?string {
-
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
-
-		return $last_run > 0 ? gmdate( 'c', $last_run ) : null;
 	}
 
 

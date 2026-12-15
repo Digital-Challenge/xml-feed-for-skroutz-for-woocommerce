@@ -45,15 +45,6 @@ class Dicha_Skroutz_Feed_Missing_Data {
 	];
 
 	/**
-	 * Creator error code => scan field (product skipped for a missing price, image or category).
-	 */
-	const FEED_CODES = [
-		'30' => 'price',
-		'40' => 'image',
-		'50' => 'category',
-	];
-
-	/**
 	 * The window of products.
 	 *
 	 * @var Dicha_Skroutz_Feed_Scan_Window
@@ -163,8 +154,6 @@ class Dicha_Skroutz_Feed_Missing_Data {
 			];
 		}
 
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
-
 		return [
 			'products'           => $products,
 			'counts'             => $counts,
@@ -181,7 +170,7 @@ class Dicha_Skroutz_Feed_Missing_Data {
 			'next_cursor'        => $selected['next_cursor'],
 			'done'               => null === $selected['next_cursor'],
 			'computed_at'        => gmdate( 'c' ),
-			'last_generation'    => $last_run > 0 ? gmdate( 'c', $last_run ) : null,
+			'last_generation'    => Dicha_Skroutz_Feed_Last_Run::iso(),
 		];
 	}
 
@@ -236,8 +225,8 @@ class Dicha_Skroutz_Feed_Missing_Data {
 			$has_entry[ $owner ] = true;
 			foreach ( (array) ( is_array( $item ) ? ( $item['errors'] ?? [] ) : [] ) as $error ) {
 				$feed_code = $error instanceof WP_Error ? (string) $error->get_error_code() : '';
-				if ( isset( self::FEED_CODES[ $feed_code ] ) ) {
-					$field            = self::FEED_CODES[ $feed_code ];
+				$field = Dicha_Skroutz_Feed_Feed_Codes::missing_field( $feed_code );
+				if ( null !== $field ) {
 					$hits[ $owner ][] = $this->hit( $field, 'missing', self::SECTIONS[ $field ], null, $feed_code, false, (string) $key, null );
 				}
 			}

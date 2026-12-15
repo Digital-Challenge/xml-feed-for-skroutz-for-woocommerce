@@ -15,6 +15,9 @@ each section.
   (F-UP-020-01 closed, accepted as is). `Dicha_Skroutz_Feed_Attributes` exists for spec 022.
   Beyond the spec: `preview_products()` (the scan) also runs its product query once (the private
   `build_product_export_data()` takes the already fetched ids).
+- **Spec 021 (Theo, 2026-12-15, PR #31):** approved; open question 1 answered as recommended: `Product_Entry::feed_code_reason()`
+  and `Missing_Data::FEED_CODES` are deleted, `Dicha_Skroutz_Feed_Feed_Codes` is the one table. A last-run value that is not a
+  positive Unix time (1.0.x text, `0`, negative) reads as "never generated" everywhere (D1/D2 of the spec).
 - **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities
   return (DCP-019, DCP-020 code, never edited here); every custom ability and reader of this plugin writes `+00:00`
   (`gmdate( 'c' )`).

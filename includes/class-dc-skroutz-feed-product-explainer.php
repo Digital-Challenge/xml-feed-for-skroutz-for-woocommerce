@@ -109,7 +109,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 		$computed = $price['computed'] ?? null;
 		$edit_id  = $entry['parent_id'] ? (int) $entry['parent_id'] : (int) $entry['product_id'];
 		$modified = $product instanceof WC_Product ? $product->get_date_modified() : null;
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
+		$last_run = Dicha_Skroutz_Feed_Last_Run::time();
 
 		// The amounts are compared as numbers: the checks write "10", the feed may write "10.00".
 		$price['feed_price']            = $feed_pr;
@@ -132,7 +132,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			'price'                         => $price,
 			'availability'                  => $available,
 			'feed_quantity'                 => null === $node ? null : ( $node['quantity'] ?? null ),
-			'changed_since_last_generation' => $last_run > 0 && null !== $modified && $modified->getTimestamp() > $last_run,
+			'changed_since_last_generation' => null !== $last_run && null !== $modified && $modified->getTimestamp() > $last_run,
 		];
 	}
 
@@ -325,12 +325,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 	 */
 	private function reason( string $code, string $feed_code, int $edit_id, string $message = '' ): array {
 
-		$feed_map = [
-			'backorder_excluded'           => '10-2',
-			'variation_out_of_stock'       => '10-1',
-			'variation_excluded_by_filter' => '10-4',
-		];
-		$where    = $this->product_url( $edit_id );
+		$where = $this->product_url( $edit_id );
 
 		if ( in_array( $code, [ 'backorder_excluded', 'category_filter', 'tag_filter' ], true ) ) {
 			$where = $this->settings_url();
@@ -346,7 +341,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 
 		return [
 			'code'      => $code,
-			'feed_code' => '' !== $feed_code ? $feed_code : ( $feed_map[ $code ] ?? null ),
+			'feed_code' => '' !== $feed_code ? $feed_code : Dicha_Skroutz_Feed_Feed_Codes::feed_code_of( $code ),
 			'message'   => $message,
 			'fix'       => null === $where ? __( 'Check the code or the plugin that uses this filter.', 'xml-feed-for-skroutz-for-woocommerce' ) : __( 'Change it on the page the link points to.', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'where'     => $where,
@@ -373,15 +368,13 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			'category_filter'             => 'The category filter of the settings leaves the product out.',
 			'tag_filter'                  => 'The tag filter of the settings leaves the product out.',
 			'out_of_stock'                => 'The product is out of stock.',
-			'backorder_excluded'          => 'The product is on backorder and the settings leave backorder products out of the feed.',
 			'variation_disabled'          => 'The variation is disabled.',
 			'variation_no_price'          => 'The variation has no price.',
-			'variation_out_of_stock'      => 'The variation is out of stock.',
 			'variation_any_size_or_color' => 'The variation has an "Any" size or colour, so it cannot be written.',
 			'variation_not_located'       => 'The variation is in no node of the feed and has no recorded error.',
 		];
 
-		return $messages[ $code ] ?? str_replace( '_', ' ', $code );
+		return $messages[ $code ] ?? Dicha_Skroutz_Feed_Feed_Codes::message_of( $code ) ?? str_replace( '_', ' ', $code );
 	}
 
 	/**

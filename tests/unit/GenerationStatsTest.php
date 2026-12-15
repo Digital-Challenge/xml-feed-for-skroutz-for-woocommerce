@@ -202,6 +202,18 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. A last run of 0 (never written by the plugin) is never generated, not 1970.
+	 */
+	public function test_report_last_generation_is_null_for_zero(): void {
+		$this->stored   = [ $this->sample_run() ];
+		$this->last_run = '0';
+
+		$report = ( new Dicha_Skroutz_Feed_Generation_Stats() )->report( '', 10 );
+
+		$this->assertNull( $report['last_generation'] );
+	}
+
+	/**
 	 * Kind: data. growth is null when earlier work reached the peak; percent is null at limit 0.
 	 */
 	public function test_report_null_growth_and_percent(): void {

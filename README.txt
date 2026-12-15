@@ -127,6 +127,10 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 
 == Changelog ==
 
+= Unreleased =
+* Dev: One class reads the time of the last feed generation and decides when the feed is stale, one table maps the feed error codes to the AI assistant reasons, and the lock helpers and feed file path have one place each. Nothing changes in the feed or the settings page. A stored last-run value that is not a positive time (the text written by version 1.0.x, or 0) now reads as "never generated" in the AI assistant answers and the stale-feed alert, instead of 1 Jan 1970.
+* Dev: `Dicha_Skroutz_Feed_Product_Entry::feed_code_reason()` and `Dicha_Skroutz_Feed_Missing_Data::FEED_CODES` are removed (internal; use `Dicha_Skroutz_Feed_Feed_Codes`).
+
 = 1.3.0 =
 *Release Date - 14 Dec 2026*
 * Dev: The product checks used by the AI assistant (feed explanation, missing data) now use the same options and attribute rules as the feed generation, so on sites that filter the availability meta key or the custom options, or use non-Latin size/colour slugs, the explanation matches the feed. The feed itself is unchanged.
