@@ -45,7 +45,7 @@ class Dicha_Skroutz_Feed_Optional_Fields_Status {
 
 			if ( 'attribute' === $config['source'] ) {
 				$detail = 'the attribute ' . $config['attribute'];
-				$wrong  = '' === $config['attribute'] || ! taxonomy_exists( 'pa_' . $config['attribute'] );
+				$wrong  = '' === $config['attribute'] || ! taxonomy_exists( Dicha_Skroutz_Feed_Attributes::taxonomy( $config['attribute'] ) );
 				$issue  = '' === $config['attribute'] ? 'no attribute is chosen.' : 'the attribute ' . $config['attribute'] . ' does not exist.';
 			} elseif ( 'meta' === $config['source'] ) {
 				$detail = 'the custom field ' . $config['meta_key'];
@@ -77,7 +77,7 @@ class Dicha_Skroutz_Feed_Optional_Fields_Status {
 			$used[] = 'Specifications (' . $count . ' ' . ( 1 === $count ? 'attribute' : 'attributes' ) . ')';
 			$gone   = [];
 			foreach ( $specifications as $slug ) {
-				$taxonomy = 0 === strpos( $slug, 'pa_' ) ? $slug : 'pa_' . $slug;
+				$taxonomy = Dicha_Skroutz_Feed_Attributes::taxonomy( $slug );
 				if ( ! taxonomy_exists( $taxonomy ) ) {
 					$gone[] = $slug;
 				}

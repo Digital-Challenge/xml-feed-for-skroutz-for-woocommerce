@@ -56,7 +56,7 @@ class Dicha_Skroutz_Feed_Specifications {
 		$this->own_nodes = $own_nodes;
 
 		foreach ( self::slugs( $slugs ) as $slug ) {
-			$taxonomy = self::taxonomy( $slug );
+			$taxonomy = Dicha_Skroutz_Feed_Attributes::taxonomy( $slug );
 			if ( taxonomy_exists( $taxonomy ) ) {
 				$this->chosen[ sanitize_title( $taxonomy ) ] = $taxonomy;
 			}
@@ -102,7 +102,7 @@ class Dicha_Skroutz_Feed_Specifications {
 				continue;
 			}
 
-			$key = sanitize_title( self::taxonomy( $slug ) );
+			$key = sanitize_title( Dicha_Skroutz_Feed_Attributes::taxonomy( $slug ) );
 			if ( ! isset( $slugs[ $key ] ) ) {
 				$slugs[ $key ] = $slug;
 			}
@@ -163,19 +163,10 @@ class Dicha_Skroutz_Feed_Specifications {
 			return;
 		}
 
-		$key = sanitize_title( self::taxonomy( trim( $slug ) ) );
+		$key = sanitize_title( Dicha_Skroutz_Feed_Attributes::taxonomy( trim( $slug ) ) );
 		if ( ! isset( $own[ $key ] ) || ! in_array( $node, $own[ $key ], true ) ) {
 			$own[ $key ][] = $node;
 		}
-	}
-
-	/**
-	 * The taxonomy of a slug.
-	 *
-	 * @param string $slug The attribute slug, with or without pa_.
-	 */
-	private static function taxonomy( string $slug ): string {
-		return 0 === strpos( $slug, 'pa_' ) ? $slug : 'pa_' . $slug;
 	}
 
 	/**

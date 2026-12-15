@@ -132,7 +132,7 @@ class Dicha_Skroutz_Feed_Value_Source {
 		}
 
 		if ( self::ATTRIBUTE === $config['source'] && '' !== $config['attribute'] ) {
-			$this->taxonomy        = 0 === strpos( $config['attribute'], 'pa_' ) ? $config['attribute'] : 'pa_' . $config['attribute'];
+			$this->taxonomy        = Dicha_Skroutz_Feed_Attributes::taxonomy( $config['attribute'] );
 			$this->attribute_key   = sanitize_title( $this->taxonomy );
 			$this->taxonomy_exists = taxonomy_exists( $this->taxonomy );
 		}

@@ -333,11 +333,13 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Gets all products for export and fills an array with their export data.
 	 *
+	 * @param array|null $skroutz_products The products the query already returned (the preview), or null to run the query.
+	 *
 	 * @return void
 	 */
-	private function build_product_export_data(): void {
+	private function build_product_export_data( ?array $skroutz_products = null ): void {
 
-		$skroutz_products = $this->collect_products_for_export();
+		$skroutz_products = $skroutz_products ?? $this->collect_products_for_export();
 		$this->products_queried = count( $skroutz_products );
 		// var_dump( $skroutz_products );
 
@@ -433,9 +435,7 @@ class Dicha_Skroutz_Feed_Creator {
 				$variations_groups = [];
 
 				// 1. find variation atts and available variations
-				$cat_supports_vars_nodes   = empty( array_intersect( $product->get_category_ids(), $this->options['cats_with_no_vars_support'] ) );
-				$size_var_atts_for_product = $cat_supports_vars_nodes ? $this->options['size'] : [];
-				$size_var_atts_for_product = (array) apply_filters( 'dicha_skroutz_feed_size_vars_atts_for_product', $size_var_atts_for_product, $product, $this->options['size'], $this->feed_type );
+				$size_var_atts_for_product = Dicha_Skroutz_Feed_Attributes::size_attributes_for_product( $product, $this->options, $this->feed_type );
 				$available_variations      = $product->get_available_variations( 'objects' );
 				$variation_attributes      = $product->get_variation_attributes();
 				$has_size_variations       = $this->has_size_options( $variation_attributes, $size_var_atts_for_product );
@@ -486,21 +486,8 @@ class Dicha_Skroutz_Feed_Creator {
 					// Detect if a variation with "Any" size or "Any" color exists ("Any" === empty string)
 					// If "Any" attribute is color or size, we must skip the variation because of skroutz requirements
 					// If "Any" attribute is something else, it doesn't bother us, and the script will continue as usual
-					foreach ( $variation_attributes as $attribute_slug => $attribute_value ) {
-						if ( empty( $attribute_value ) ) {
-
-							// in this point, the $attribute_slug is already sanitized,
-							// so we need to fetch the original (unsanitized) slug with non english chars,
-							// to check inside $this->options which contains the unsanitized slugs
-							// Checked for greek slugs
-							if ( isset( $this->wc_product_attributes_sanitized[ $attribute_slug ] ) ) {
-								$attribute_slug = $this->wc_product_attributes_sanitized[ $attribute_slug ];
-							}
-
-							if ( in_array( $attribute_slug, $size_var_atts_for_product ) || in_array( $attribute_slug, $this->options['color'] ) ) {
-								continue 2;
-							}
-						}
+					if ( [] !== Dicha_Skroutz_Feed_Attributes::any_size_or_color( $variation_attributes, $size_var_atts_for_product, $this->options['color'], $this->wc_product_attributes_sanitized ) ) {
+						continue;
 					}
 
 					// if exist variations with attributes that are not "size", then split to "variations groups"
@@ -683,56 +670,15 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	public function preview_product( int $product_id ) {
 
-		$unavailable = self::preview_unavailable();
+		$result = $this->preview_products( [ $product_id ] );
 
-		if ( $unavailable ) {
-			return $unavailable;
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
-		// A client filter on the query may widen it: without the limit a long build would read an unset one.
-		$this->find_max_memory_limit();
+		$result['in_query'] = in_array( $product_id, $result['in_query'], true );
 
-		$this->products_for_export  = [];
-		$this->products_with_errors = [];
-
-		$this->init_options();
-		$this->init_data_helper();
-		$this->setup_wc_attributes_list();
-
-		$narrow_query = function ( $query_args ) use ( $product_id ) {
-
-			$include = ( is_array( $query_args ) && ! empty( $query_args['include'] ) ) ? array_map( 'intval', (array) $query_args['include'] ) : [];
-
-			$query_args['include'] = ( [] === $include || in_array( $product_id, $include, true ) ) ? [ $product_id ] : [ 0 ];
-
-			return $query_args;
-		};
-
-		add_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
-
-		try {
-			$in_query = in_array( $product_id, array_map( 'intval', $this->collect_products_for_export() ), true );
-
-			// A filter that ignores "include" would make the build run on the whole catalogue.
-			if ( [] !== array_diff( array_map( 'intval', $this->collect_products_for_export() ), [ $product_id ] ) ) {
-				return $this->preview_query_widened_error();
-			}
-
-			if ( $in_query ) {
-				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-				$this->build_product_export_data();
-			}
-		}
-		finally {
-			remove_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
-			remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-		}
-
-		return [
-			'in_query' => $in_query,
-			'nodes'    => $this->products_for_export,
-			'errors'   => $this->products_with_errors,
-		];
+		return $result;
 	}
 
 
@@ -788,7 +734,8 @@ class Dicha_Skroutz_Feed_Creator {
 		add_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
 
 		try {
-			$found = array_values( array_unique( array_map( 'intval', $this->collect_products_for_export() ) ) );
+			$queried = $this->collect_products_for_export();
+			$found   = array_values( array_unique( array_map( 'intval', $queried ) ) );
 
 			// A filter that ignores "include" would make the build run on the whole catalogue.
 			if ( [] !== array_diff( $found, $asked ) ) {
@@ -799,7 +746,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 			if ( [] !== $found ) {
 				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-				$this->build_product_export_data();
+				$this->build_product_export_data( $queried );
 			}
 		}
 		finally {
@@ -831,6 +778,19 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
+	 * The options of the feed generation, after the filter `dicha_skroutz_feed_custom_options`.
+	 *
+	 * @return array
+	 */
+	public function feed_options(): array {
+
+		$this->init_options();
+
+		return $this->options;
+	}
+
+
+	/**
 	 * Initializes options.
 	 *
 	 * @return void
@@ -838,10 +798,10 @@ class Dicha_Skroutz_Feed_Creator {
 	private function init_options(): void {
 
 		$options = [
-			'manufacturer'              => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_manufacturer', [] ) ),
-			'color'                     => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_color', [] ) ),
-			'size'                      => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_size', [] ) ),
-			'title_attributes'          => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_title_attributes', [] ) ),
+			'manufacturer'              => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_manufacturer', [] ) ),
+			'color'                     => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_color', [] ) ),
+			'size'                      => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_size', [] ) ),
+			'title_attributes'          => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_title_attributes', [] ) ),
 			'xml_availability'          => get_option( 'dicha_skroutz_feed_availability' ),
 			'include_backorders'        => get_option( 'dicha_skroutz_feed_include_backorders' ),
 			'description'               => get_option( 'dicha_skroutz_feed_description', 'short' ),
@@ -1329,21 +1289,6 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
-	 * Adds the 'pa_' prefix to attributes slugs, only if missing.
-	 *
-	 * @param string[] $atts_array Attributes slugs.
-	 *
-	 * @return string[]
-	 */
-	private function prefix_attributes( array $atts_array ): array {
-		return array_map( function ( $v ) {
-			if ( empty( $v ) ) return $v;
-			return strpos( $v, 'pa_' ) === 0 ? $v : 'pa_' . $v;
-			}, $atts_array );
-	}
-
-
-	/**
 	 * Detect if WP_Errors exist in node data and also adds the problematic node to the errors array.
 	 *
 	 * @param array $node_data The node data.
@@ -1539,15 +1484,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 * @return void
 	 */
 	private function setup_wc_attributes_list(): void {
-
-		global $wc_product_attributes;
-
-		foreach ( $wc_product_attributes as $wc_product_attribute_slug => $wc_product_attribute_obj ) {
-
-			if ( ! isset( $wc_product_attribute_obj->attribute_id ) || $wc_product_attribute_obj->attribute_id < 1 ) continue;
-
-			$this->wc_product_attributes_sanitized[ 'pa_' . sanitize_title( $wc_product_attribute_obj->attribute_name ) ] = $wc_product_attribute_slug;
-		}
+		$this->wc_product_attributes_sanitized = Dicha_Skroutz_Feed_Attributes::original_slugs();
 	}
 
 

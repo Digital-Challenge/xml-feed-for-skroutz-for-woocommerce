@@ -129,6 +129,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 
 = 1.3.0 =
 *Release Date - 14 Dec 2026*
+* Dev: The product checks used by the AI assistant (feed explanation, missing data) now use the same options and attribute rules as the feed generation, so on sites that filter the availability meta key or the custom options, or use non-Latin size/colour slugs, the explanation matches the feed. The feed itself is unchanged.
 * Dev: One class (`Dicha_Skroutz_Feed_Product_Fields`) shows and saves the five Skroutz product fields; Quick Edit "Default availability" now removes the stored value, like the product screen and Bulk Edit.
 * Dev: For a variable product with several groups (colour and size), the group price is the lowest price of the group's own variations, so a `dicha_skroutz_feed_custom_price` callback that changes only the variable parent's price no longer affects those groups: change the variations' price too (the filter runs for each variation).
 * Fix: Outlet is written only as "Y", never "N": at the top of a simple product, and inside each size variation that is outlet (its own setting, else the product's), with no outlet on the variable product itself.

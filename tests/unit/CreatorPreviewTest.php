@@ -243,6 +243,19 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The preview of one product runs the feed query once, not twice.
+	 */
+	public function test_preview_product_runs_the_query_once(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+
+		$this->creator()->preview_product( 7 );
+
+		$this->assertCount( 1, $this->query_calls );
+	}
+
+	/**
 	 * Kind: logic. A third-party include that does not hold the id leaves the query empty.
 	 */
 	public function test_third_party_include_without_the_id_gives_zero(): void {

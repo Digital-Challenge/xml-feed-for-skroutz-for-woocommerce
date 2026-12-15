@@ -62,7 +62,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 	 */
 	public function __construct( ?Dicha_Skroutz_Feed_Product_Entry $entry = null, ?Dicha_Skroutz_Feed_Product_Checks $checks = null ) {
 		$this->entry  = $entry ? $entry : new Dicha_Skroutz_Feed_Product_Entry();
-		$this->checks = $checks ? $checks : new Dicha_Skroutz_Feed_Product_Checks();
+		$this->checks = $checks ? $checks : Dicha_Skroutz_Feed_Product_Checks::for_feed( 'skroutz' );
 	}
 
 	/**

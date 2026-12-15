@@ -7,6 +7,7 @@
 require_once dirname( __DIR__ ) . '/support/trait-field-stubs.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields-status.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 
 class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -310,5 +311,21 @@ class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$fields                       = new Dicha_Skroutz_Feed_Optional_Fields( [ 'size_fit' => $this->config( [ 'source' => 'attribute', 'attribute' => 'color' ] ) ] );
 
 		$this->assertSame( [], $fields->for_node( $this->product_with_attributes( [ 'pa_color' => true ], 'variable', 776 ) ) );
+	}
+
+	/**
+	 * Kind: regression. An attribute stored with its pa_ prefix is checked as the feed reads it (C6): it is not
+	 * reported as missing; one stored without the prefix is checked as before.
+	 */
+	public function test_status_check_reads_a_stored_pa_prefix_like_the_feed(): void {
+		$this->taxonomies = [ 'pa_season' ];
+
+		foreach ( [ 'pa_season', 'season' ] as $stored ) {
+			$result = Dicha_Skroutz_Feed_Optional_Fields_Status::check( [ 'season' => $this->config( [ 'source' => 'attribute', 'attribute' => $stored ] ) ] );
+			$this->assertSame( 'ok', $result['state'], $stored );
+		}
+
+		$result = Dicha_Skroutz_Feed_Optional_Fields_Status::check( [ 'season' => $this->config( [ 'source' => 'attribute', 'attribute' => 'pa_pa_season' ] ) ] );
+		$this->assertNotSame( 'ok', $result['state'] );
 	}
 }

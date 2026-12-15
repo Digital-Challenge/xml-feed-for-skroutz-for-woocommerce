@@ -26,9 +26,21 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$this->default_qty_for_instock = (int) apply_filters( 'dicha_skroutz_feed_default_qty_for_products_instock', 10, $this->feed_type );
 		$this->categories_to_exclude   = apply_filters( 'dicha_skroutz_feed_excluded_cats_from_category_tree', [], $this->feed_type );
 		$this->default_vat             = apply_filters( 'dicha_skroutz_feed_default_vat', '24', $this->feed_type );
-		$this->availability_meta_key   = apply_filters( 'dicha_skroutz_feed_availability_meta_key', 'dicha_skroutz_feed_custom_availability', $this->feed_type );
+		$this->availability_meta_key   = self::availability_meta_key( $this->feed_type );
 		$this->weight_unit_for_export  = strtolower( trim( apply_filters( 'dicha_skroutz_feed_weight_unit_for_export', 'g', $this->feed_type ) ) );
 		$this->weight_unit_for_export  = in_array( $this->weight_unit_for_export, [ 'g', 'kg' ] ) ? $this->weight_unit_for_export : 'g';
+	}
+
+
+	/**
+	 * The post meta key of the per-product availability value, after its filter.
+	 *
+	 * @param string $feed_type The feed type.
+	 *
+	 * @return string
+	 */
+	public static function availability_meta_key( string $feed_type ): string {
+		return apply_filters( 'dicha_skroutz_feed_availability_meta_key', 'dicha_skroutz_feed_custom_availability', $feed_type );
 	}
 
 
