@@ -246,8 +246,10 @@ Plugin checks: country_of_origin.max_length
 Node: `outlet`. Required: no. Max: 1 character (the table's value).
 
 - Indicates whether the product is an outlet item. Allowed values: `Y`, `N`, `Yes`, `No`. Example: `Y`.
-- The length 1 and the values `Yes` and `No` contradict each other; the plugin writes `Y` (and `N` only inside a size
-  variation), which meets both.
+- The length 1 and the values `Yes` and `No` contradict each other; the plugin writes only `Y`, never `N`, which meets
+  both. A simple product gets `<outlet>Y</outlet>` at top level. A product with size variations gets no outlet node
+  on its entry; each size `<variation>` gets `Y` from its own value, else the product's. A colour entry without sizes
+  is outlet when all its variations say so, not when all say not, else as its product.
 - It can also be set per size variation (see Variation Outlet).
 
 Plugin checks: outlet.yes_no
@@ -358,7 +360,8 @@ Node: `variations.outlet`. Required: no (not beta). Max: 1 character (the table'
 
 - Indicates whether this specific variation is an outlet item. It overrides the product-level outlet value for the
   given variation. Allowed values: `Y`, `N`, `Yes`, `No`. Example: `Y`.
-- The plugin writes it only when the variation differs from its entry: `Y` under a product that is not outlet, `N` under one that is.
+- The plugin writes only `Y`, never `N`: each size variation gets `Y` when its own value says outlet, else when the
+  product's does.
 
 Plugin checks: variation_outlet.yes_no
 
