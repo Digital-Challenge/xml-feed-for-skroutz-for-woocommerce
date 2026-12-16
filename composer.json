@@ -1,0 +1,21 @@
+{
+  "name": "digital-challenge/xml-feed-for-skroutz-for-woocommerce",
+  "description": "XML Feed for Skroutz & BestPrice for WooCommerce by Digital Challenge.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=7.4"
+  },
+  "config": {
+    "platform": {
+      "php": "7.4.0"
+    }
+  },
+  "scripts": {
+    "lint": "@composer --working-dir=tools lint --",
+    "lint:security": "@composer --working-dir=tools lint:security --",
+    "analyse": "@composer --working-dir=tools analyse --",
+    "test": "@composer --working-dir=tools test --",
+    "check": "@composer --working-dir=tools check"
+  }
+}

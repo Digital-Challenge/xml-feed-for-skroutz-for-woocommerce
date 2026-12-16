@@ -1,0 +1,62 @@
+name: PHP lint
+
+# Also checks that the committed vendor/ holds no dev packages (pattern DCP-010).
+# Syntax check of our own shipped PHP (not vendor/, dc-update/, lib/: third-party code that may hold
+# files for newer PHP it never loads on 7.4) on the oldest PHP the DC plugins support (7.4) and on
+# the newest stable one. One job, about a minute per push. Code with PHP 8 syntax is a fatal error on
+# 7.4 sites, and our local tools do not catch it. Canonical copy: dc-dev-team patterns, DCP-008.
+
+on:
+    push:
+        branches: [ '**' ]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: php-lint-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    lint:
+        name: php -l on 7.4 and latest
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '7.4'
+                  coverage: none
+                  tools: none
+            - name: Lint on PHP 7.4
+              run: |
+                  php -v | head -n 1
+                  failed=0
+                  while IFS= read -r -d '' f; do
+                      out="$(php -l "$f" 2>&1)" || { echo "$out"; failed=1; }
+                  done < <(find . -name '*.php' -not -path './.git/*' -not -path './vendor/*' -not -path './dc-update/*' -not -path './lib/*' -not -path './tools/*' -not -path './tests/*' -not -path './node_modules/*' -print0)
+                  exit "$failed"
+
+            - uses: shivammathur/setup-php@v2
+              with:
+                  php-version: 'latest'
+                  coverage: none
+                  tools: none
+            - name: Lint on the latest PHP
+              run: |
+                  php -v | head -n 1
+                  failed=0
+                  while IFS= read -r -d '' f; do
+                      out="$(php -l "$f" 2>&1)" || { echo "$out"; failed=1; }
+                  done < <(find . -name '*.php' -not -path './.git/*' -not -path './vendor/*' -not -path './dc-update/*' -not -path './lib/*' -not -path './tools/*' -not -path './tests/*' -not -path './node_modules/*' -print0)
+                  exit "$failed"
+
+            - name: Committed vendor/ holds runtime packages only
+              run: |
+                  # Dev tools belong in tools/ (pattern DCP-010). Composer marks a dev install in installed.json.
+                  if [ -f vendor/composer/installed.json ]; then
+                      php -r '$d = json_decode( file_get_contents( "vendor/composer/installed.json" ), true ); if ( ! empty( $d["dev"] ) && ! empty( $d["dev-package-names"] ) ) { echo "vendor/ was installed with dev packages: " . implode( ", ", $d["dev-package-names"] ) . ". Run composer install --no-dev at the root and commit vendor/ again." . PHP_EOL; exit( 1 ); }'
+                  fi

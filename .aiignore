@@ -1,0 +1,10 @@
+/vendor/
+*.log
+/.idea/
+/.vscode/
+/*.iml
+.git/
+.gitignore
+/composer.lock
+.env
+.env.*
