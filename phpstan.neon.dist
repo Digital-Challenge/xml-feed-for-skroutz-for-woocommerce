@@ -10,15 +10,23 @@ parameters:
 	bootstrapFiles:
 		- tools/phpstan-bootstrap.php
 	excludePaths:
-		- vendor/*
-		- tools/*
-		- tests/*
-		- dc-update/*
-		- node_modules/*
-		- dist/*
+		# dc-update/ (Plugin Update Checker, DCP-013) and lib/ (third-party code we never edit) are not
+		# analysed but are scanned, so PHPStan knows the PucFactory that includes/update-checker.php
+		# calls and the library classes the plugin uses.
+		analyse:
+			- dc-update/*
+			- lib/*
+		analyseAndScan:
+			- vendor/*
+			- tools/*
+			- tests/*
+			- node_modules/*
+			- dist/*
 	scanFiles:
 		- tools/vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
-		# Action Scheduler (as_schedule_cron_action() & co.), used for the feed generation and monitor.
+		# Action Scheduler (as_schedule_cron_action() & co.)
 		- tools/vendor/php-stubs/woocommerce-stubs/woocommerce-packages-stubs.php
+		# WP-CLI (WP_CLI, WP_CLI_Command, WP_CLI\Utils\*) for the plugin's commands
+		- tools/vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
 	treatPhpDocTypesAsCertain: false
 	reportUnmatchedIgnoredErrors: false

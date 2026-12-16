@@ -6,10 +6,18 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
+require_once dirname( __DIR__ ) . '/support/trait-field-stubs.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 
 class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
+
+	use Dicha_Skroutz_Feed_Field_Stubs;
 
 	private const QUERY_TAG = 'dicha_skroutz_feed_product_query_args';
 	private const RP_TAG    = 'rp_wcdpd_request_is_product_feed';
@@ -56,6 +64,7 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 
 	protected function set_up(): void {
 		parent::set_up();
+		$this->stub_field_functions();
 
 		$this->filters      = [];
 		$this->ever_added   = [];
@@ -87,11 +96,11 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 		Functions\when( 'get_option' )->alias(
 			function ( $name, $default_value = false ) {
-				return [ 'dicha_skroutz_feed_availability' => '1' ][ $name ] ?? $default_value;
+				return ( $this->options + [ 'dicha_skroutz_feed_availability' => '1' ] )[ $name ] ?? $default_value;
 			}
 		);
 		Functions\when( 'sanitize_title' )->returnArg();
-		Functions\when( 'wp_filter_nohtml_kses' )->returnArg();
+		Functions\when( 'wp_strip_all_tags' )->returnArg();
 		Functions\when( 'wc_tax_enabled' )->justReturn( false );
 		Functions\when( 'wc_get_weight' )->alias(
 			function ( $weight ) {
@@ -154,7 +163,8 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( 'wc_get_products' )->alias(
 			function ( $args ) {
 				$this->query_calls[] = $args;
-				return $this->query_result ?? ( $args['include'] ?? [] );
+				// WooCommerce returns nothing for the include [ 0 ].
+					return $this->query_result ?? array_values( array_diff( $args['include'] ?? [], [ 0 ] ) );
 			}
 		);
 		Functions\when( 'wc_get_product' )->alias(
@@ -233,6 +243,19 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The preview of one product runs the feed query once, not twice.
+	 */
+	public function test_preview_product_runs_the_query_once(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+
+		$this->creator()->preview_product( 7 );
+
+		$this->assertCount( 1, $this->query_calls );
+	}
+
+	/**
 	 * Kind: logic. A third-party include that does not hold the id leaves the query empty.
 	 */
 	public function test_third_party_include_without_the_id_gives_zero(): void {
@@ -280,7 +303,7 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_id_the_query_does_not_return_gives_in_query_false_and_no_nodes(): void {
 
 		$this->stub_cache( false, true );
-		$this->query_result = [ 8 ];
+		$this->query_result = [];
 		Functions\expect( 'wc_get_product' )->never();
 
 		$result = $this->creator()->preview_product( 7 );
@@ -326,6 +349,271 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 7, $result['nodes'][7]['id'] );
 		$this->assertSame( '10.00', $result['nodes'][7]['price_with_vat'] );
 		$this->assertSame( [ 'https://example.test/image-12.jpg' ], $result['nodes'][7]['additional_imageurl'] );
+	}
+
+	/**
+	 * Kind: logic. With Season set, its value is the last key of a simple node, after the merge; the others stay absent.
+	 */
+	public function test_simple_node_ends_with_the_optional_field_value(): void {
+
+		$this->stub_cache( false, true );
+		$this->taxonomies                                = [ 'pa_yliko' ];
+		$this->options['dicha_skroutz_feed_season']      = [ 'source' => 'attribute', 'attribute' => 'yliko' ];
+		$this->terms[7]['pa_yliko']                      = [ 'Wood', 'Metal' ];
+		$product                                         = $this->simple_product(
+			7,
+			[ 'attributes' => [ 'pa_yliko' => new WC_Product_Attribute( [ 'name' => 'pa_yliko' ] ) ] ]
+		);
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( 'season', array_key_last( $node ) );
+		$this->assertSame( 'Wood, Metal', $node['season'] );
+		$this->assertArrayNotHasKey( 'author', $node );
+		$this->assertSame( 'quantity', array_keys( $node )[ count( $node ) - 2 ] );
+	}
+
+	/**
+	 * Kind: logic. Every group node of a variable product ends with the optional value of the parent.
+	 */
+	public function test_variable_group_nodes_end_with_the_parent_value(): void {
+
+		$this->stub_cache( false, true );
+		$this->options['dicha_skroutz_feed_author'] = [ 'source' => 'meta', 'meta_key' => 'dc_author' ];
+		$this->post_meta[7]['dc_author']            = 'Parent author';
+		$this->post_meta[8]['dc_author']            = 'Variation author';
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'get_term_by' )->justReturn( false );
+		$variations = [];
+		foreach ( [ 8 => 'red', 9 => 'blue' ] as $id => $color ) {
+			$variations[] = new class( [ 'id' => $id, 'parent_id' => 7, 'price' => '10', 'image_id' => 11, 'variation_attributes' => [ 'color' => $color ] ] ) extends WC_Product_Variation {
+				public function get_manage_stock( $context = 'view' ) {
+					return 'parent';
+				}
+			};
+		}
+		$this->products[7] = new WC_Product_Variable(
+			[
+				'id'                   => 7,
+				'name'                 => 'Shirt',
+				'permalink'            => 'https://example.test/?p=7',
+				'image_id'             => 11,
+				'children'             => [ 8, 9 ],
+				'variations'           => $variations,
+				'variation_attributes' => [ 'color' => [ 'red', 'blue' ] ],
+			]
+		);
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertCount( 2, $result['nodes'] );
+		foreach ( $result['nodes'] as $node ) {
+			$this->assertSame( 'author', array_key_last( $node ) );
+			$this->assertSame( 'Parent author', $node['author'] );
+		}
+	}
+
+	/**
+	 * Kind: logic. Outlet and Expiration Date are the last keys of a simple node, in that order, after the optional fields.
+	 */
+	public function test_simple_node_ends_with_outlet_and_expiration_date(): void {
+
+		$this->stub_cache( false, true );
+		$this->options['dicha_skroutz_feed_season']          = [ 'source' => 'meta', 'meta_key' => 'dc_season' ];
+		$this->options['dicha_skroutz_feed_outlet']          = [ 'source' => 'plugin_field' ];
+		$this->options['dicha_skroutz_feed_expiration_date'] = [ 'source' => 'plugin_field' ];
+		$this->post_meta[7]                                  = [
+			'dc_season'                      => 'SS26',
+			'dicha_skroutz_feed_is_outlet'   => 'yes',
+			'dicha_skroutz_feed_expiry_date' => '2027-05-30',
+		];
+		$this->simple_product( 7 );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( [ 'season', 'outlet', 'expiration_date' ], array_slice( array_keys( $node ), -3 ) );
+		$this->assertSame( 'Y', $node['outlet'] );
+		$this->assertSame( '2027-05-30', $node['expiration_date'] );
+	}
+
+	/**
+	 * A variable product with one-variation size items: variation id => outlet meta ('' for none), and a parent's outlet.
+	 */
+	private function size_product( array $outlets, string $parent_outlet = '' ): void {
+
+		Functions\when( 'remove_query_arg' )->returnArg( 2 );
+		$this->options['dicha_skroutz_feed_size']   = [ 'size' ];
+		$this->options['dicha_skroutz_feed_outlet'] = [ 'source' => 'plugin_field' ];
+		if ( '' !== $parent_outlet ) {
+			$this->post_meta[7]['dicha_skroutz_feed_is_outlet'] = $parent_outlet;
+		}
+		$variations = [];
+		foreach ( $outlets as $id => $outlet ) {
+			if ( '' !== $outlet ) {
+				$this->post_meta[ $id ]['dicha_skroutz_feed_is_outlet'] = $outlet;
+			}
+			$variations[] = new class( [ 'id' => $id, 'parent_id' => 7, 'price' => '10', 'image_id' => 11, 'variation_attributes' => [ 'pa_size' => 'size-' . $id ] ] ) extends WC_Product_Variation {
+				public function get_manage_stock( $context = 'view' ) {
+					return 'parent';
+				}
+			};
+		}
+		$this->products[7] = new WC_Product_Variable(
+			[
+				'id'                   => 7,
+				'name'                 => 'Jacket',
+				'permalink'            => 'https://example.test/?p=7',
+				'image_id'             => 11,
+				'children'             => array_keys( $outlets ),
+				'variations'           => $variations,
+				'variation_attributes' => [ 'pa_size' => array_map( static fn( $id ) => 'size-' . $id, array_keys( $outlets ) ) ],
+			]
+		);
+	}
+
+	/**
+	 * Kind: regression. A variable product has no outlet at the top; a size item gets Y when it resolves to outlet (its own
+	 * value, else the parent's), the item that is no gets nothing, and N is never written.
+	 */
+	public function test_size_item_gets_outlet_y_inside_the_variation_and_none_at_the_top(): void {
+
+		$this->stub_cache( false, true );
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'get_term_by' )->justReturn( false );
+		$this->size_product( [ 8 => 'no', 9 => '', 10 => 'yes' ], 'yes' );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertArrayNotHasKey( 'outlet', $node );
+		$items = array_column( $node['variations'], null, 'variationid' );
+		$this->assertArrayNotHasKey( 'outlet', $items[8] );
+		$this->assertSame( 'Y', $items[9]['outlet'] );
+		$this->assertSame( 'outlet', array_key_last( $items[9] ) );
+		$this->assertSame( 'Y', $items[10]['outlet'] );
+		$this->assertNotContains( 'N', array_column( $node['variations'], 'outlet' ) );
+	}
+
+	/**
+	 * Kind: regression. A parent that is not outlet: only the sizes set to yes get Y, still nothing at the top.
+	 */
+	public function test_size_item_of_a_parent_that_is_not_outlet_gets_y_only_when_set_to_yes(): void {
+
+		$this->stub_cache( false, true );
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'get_term_by' )->justReturn( false );
+		$this->size_product( [ 8 => 'yes', 9 => '' ] );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertArrayNotHasKey( 'outlet', $node );
+		$items = array_column( $node['variations'], null, 'variationid' );
+		$this->assertSame( 'Y', $items[8]['outlet'] );
+		$this->assertArrayNotHasKey( 'outlet', $items[9] );
+	}
+
+	/**
+	 * Stubs the attribute labels and the chosen specifications.
+	 *
+	 * @param string[] $slugs The attributes chosen, without pa_.
+	 */
+	private function choose_specifications( array $slugs ): void {
+		$this->options['dicha_skroutz_feed_specifications'] = $slugs;
+		$this->taxonomies                                   = [ 'pa_yliko', 'pa_color' ];
+		Functions\when( 'wc_get_attribute_taxonomies' )->justReturn(
+			[
+				(object) [ 'attribute_name' => 'yliko', 'attribute_label' => 'Υλικό' ],
+				(object) [ 'attribute_name' => 'color', 'attribute_label' => 'Χρώμα' ],
+			]
+		);
+	}
+
+	/**
+	 * Kind: logic. A simple node ends with specifications when an attribute is chosen, and has none when nothing is.
+	 */
+	public function test_simple_node_ends_with_specifications(): void {
+
+		$this->stub_cache( false, true );
+		$this->choose_specifications( [ 'yliko' ] );
+		$this->terms[7]['pa_yliko'] = [ $this->make_term( 'xylo', 'Wood' ), $this->make_term( 'metallo', 'Metal' ) ];
+		$this->simple_product( 7, [ 'attributes' => [ 'pa_yliko' => new WC_Product_Attribute( [ 'name' => 'pa_yliko' ] ) ] ] );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( 'specifications', array_key_last( $node ) );
+		$this->assertSame( [ 'Υλικό' => 'Wood, Metal' ], $node['specifications'] );
+
+		$this->options['dicha_skroutz_feed_specifications'] = [];
+		$this->assertArrayNotHasKey( 'specifications', $this->creator()->preview_product( 7 )['nodes'][7] );
+	}
+
+	/**
+	 * Kind: logic. Each group node gets the value of its own variation; an attribute set as Color is skipped where the group
+	 * has a color and kept where it has none.
+	 */
+	public function test_group_nodes_get_their_own_specifications_and_skip_the_color_node(): void {
+
+		$this->stub_cache( false, true );
+		$this->choose_specifications( [ 'yliko' ] );
+		$this->options['dicha_skroutz_feed_color'] = [ 'yliko' ];
+		$this->terms[7]['pa_yliko']                = [ $this->make_term( 'xylo', 'Wood' ), $this->make_term( 'metallo', 'Metal' ) ];
+		Functions\when( 'get_term_by' )->justReturn( false );
+		add_filter(
+			'dicha_skroutz_feed_custom_color',
+			static function ( $color, $product ) {
+				return 8 === $product->get_id() ? 'Wood' : $color;
+			},
+			10,
+			2
+		);
+		$variations = [];
+		foreach ( [ 8 => 'xylo', 9 => 'metallo' ] as $id => $slug ) {
+			$variations[] = new class( [ 'id' => $id, 'parent_id' => 7, 'price' => '10', 'image_id' => 11, 'attributes' => [ 'pa_yliko' => $slug ], 'variation_attributes' => [ 'pa_yliko' => $slug ] ] ) extends WC_Product_Variation {
+				public function get_manage_stock( $context = 'view' ) {
+					return 'parent';
+				}
+			};
+		}
+		$this->products[7] = new WC_Product_Variable(
+			[
+				'id'                   => 7,
+				'name'                 => 'Table',
+				'permalink'            => 'https://example.test/?p=7',
+				'image_id'             => 11,
+				'children'             => [ 8, 9 ],
+				'variations'           => $variations,
+				'attributes'           => [ 'pa_yliko' => new WC_Product_Attribute( [ 'name' => 'pa_yliko', 'variation' => true ] ) ],
+				'variation_attributes' => [ 'pa_yliko' => [ 'xylo', 'metallo' ] ],
+			]
+		);
+
+		$nodes = $this->creator()->preview_product( 7 )['nodes'];
+
+		$this->assertCount( 2, $nodes );
+		$values = [];
+		foreach ( $nodes as $node ) {
+			$values[ $node['color'] ?? '' ] = $node;
+		}
+		$this->assertArrayNotHasKey( 'specifications', $values['Wood'] );
+		$this->assertSame( 'specifications', array_key_last( $values[''] ) );
+		$this->assertSame( [ 'Υλικό' => 'Metal' ], $values['']['specifications'] );
+	}
+
+	/**
+	 * Kind: logic. The default CDATA list holds the optional nodes, after the ones of today.
+	 */
+	public function test_cdata_list_holds_the_optional_nodes(): void {
+
+		$creator = $this->creator();
+		$method  = new ReflectionMethod( $creator, 'decide_nodes_for_cdata' );
+		$method->setAccessible( true );
+		$method->invoke( $creator );
+		$property = new ReflectionProperty( $creator, 'fields_in_cdata' );
+		$property->setAccessible( true );
+
+		$this->assertSame(
+			[ 'additional_imageurl', 'season', 'size_fit', 'author', 'country_of_origin', 'expiration_date', 'spec' ],
+			array_slice( $property->getValue( $creator ), -7 )
+		);
 	}
 
 	/**
@@ -503,15 +791,174 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_widened_query_builds_with_the_memory_limit_set(): void {
 
 		$this->stub_cache( false, true );
-		Functions\when( 'wc_get_products' )->justReturn( range( 1, 25 ) );
 		for ( $id = 1; $id <= 25; $id++ ) {
 			$this->simple_product( $id );
 		}
 		Functions\when( 'wp_cache_flush_runtime' )->justReturn( true );
 
+		$result = $this->creator()->preview_products( range( 1, 25 ) );
+
+		$this->assertSame( range( 1, 25 ), $result['in_query'] );
+		$this->assertCount( 25, $result['nodes'] );
+	}
+
+	/**
+	 * Kind: logic. preview_products() narrows the query to the ids, as ints, unique.
+	 */
+	public function test_products_query_args_carry_include_of_the_ids(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->simple_product( 9 );
+
+		$this->creator()->preview_products( [ '9', 7, 9, 0, -3 ] );
+
+		$this->assertNotEmpty( $this->query_calls );
+		foreach ( $this->query_calls as $call ) {
+			$this->assertSame( [ 9, 7 ], $call['include'] );
+		}
+	}
+
+	/**
+	 * Kind: logic. A third-party include keeps the common ids, or gives zero when there are none.
+	 */
+	public function test_products_third_party_include_keeps_common_ids_or_zero(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$include = [ '3', '7' ];
+		add_filter(
+			self::QUERY_TAG,
+			function ( $args ) use ( &$include ) {
+				$args['include'] = $include;
+				return $args;
+			}
+		);
+
+		$this->creator()->preview_products( [ 7, 8 ] );
+		$include = [ 3, 4 ];
+		$result  = $this->creator()->preview_products( [ 7, 8 ] );
+
+		$this->assertSame( [ 7 ], $this->query_calls[0]['include'] );
+		$this->assertSame( [ 0 ], end( $this->query_calls )['include'] );
+		$this->assertSame( [], $result['in_query'] );
+	}
+
+	/**
+	 * Kind: logic. in_query holds only the asked ids the query returns, ints, ascending; ids not found build nothing.
+	 */
+	public function test_products_in_query_is_ascending_ints_of_asked_ids(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->simple_product( 9 );
+		$this->query_result = [ '9', '7' ];
+
+		$result = $this->creator()->preview_products( [ 9, 7, 11 ] );
+
+		$this->assertSame( [ 7, 9 ], $result['in_query'] );
+		$this->assertEqualsCanonicalizing( [ 7, 9 ], array_keys( $result['nodes'] ) );
+	}
+
+	/**
+	 * Kind: logic. No id left, no query and no build; the error of an unavailable preview comes first.
+	 */
+	public function test_products_without_ids_runs_no_query_and_none_found_builds_nothing(): void {
+
+		$this->stub_cache( false, true );
+		Functions\expect( 'wc_get_product' )->never();
+
+		$empty = $this->creator()->preview_products( [ 0, -1, 'x' ] );
+		$this->assertSame( [], $this->query_calls );
+		$this->assertSame(
+			[
+				'in_query' => [],
+				'nodes'    => [],
+				'errors'   => [],
+			],
+			$empty
+		);
+
+		$this->query_result = [];
+		$none               = $this->creator()->preview_products( [ 7 ] );
+		$this->assertSame( [], $none['in_query'] );
+		$this->assertSame( [], $none['nodes'] );
+	}
+
+	/**
+	 * Kind: logic. A persistent cache that cannot flush only the runtime cache refuses preview_products() before any query.
+	 */
+	public function test_products_external_cache_without_flush_runtime_is_refused(): void {
+
+		$this->stub_cache( true, false );
+		Functions\expect( 'wc_get_products' )->never();
+
+		$result = $this->creator()->preview_products( [ 7 ] );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_unavailable', $result->get_error_code() );
+	}
+
+	/**
+	 * Kind: logic. preview_products() leaves no filter, also after an exception, and writes nothing.
+	 */
+	public function test_products_filters_removed_and_no_side_effects(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		Functions\expect( 'update_option' )->never();
+		Functions\expect( 'wc_get_logger' )->never();
+		$this->expectOutputString( '' );
+
+		$this->creator()->preview_products( [ 7 ] );
+		$this->assertSame( [], $this->filters_left() );
+
+		Functions\when( 'wc_get_product' )->alias(
+			function () {
+				throw new RuntimeException( 'build crashed' );
+			}
+		);
+		try {
+			$this->creator()->preview_products( [ 7 ] );
+			$this->fail( 'The exception of the build must not be swallowed.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( [], $this->filters_left() );
+		}
+	}
+
+	/**
+	 * Kind: logic. A query that returns a product that was not asked gives the widened error, no build, no filter left.
+	 */
+	public function test_products_widened_query_gives_error_and_no_build(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->query_result = [ 7, 8 ];
+		Functions\expect( 'wc_get_product' )->never();
+
+		$result = $this->creator()->preview_products( [ 7 ] );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_query_widened', $result->get_error_code() );
+		$this->assertSame( [], $this->filters_left() );
+		$this->assertNotContains( self::RP_TAG, $this->ever_added );
+	}
+
+	/**
+	 * Kind: logic. The same guard in preview_product(): another id from the query, no build, no filter left.
+	 */
+	public function test_product_widened_query_gives_error_and_no_build(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->query_result = [ 7, 8 ];
+		Functions\expect( 'wc_get_product' )->never();
+
 		$result = $this->creator()->preview_product( 7 );
 
-		$this->assertTrue( $result['in_query'] );
-		$this->assertCount( 25, $result['nodes'] );
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_query_widened', $result->get_error_code() );
+		$this->assertSame( [], $this->filters_left() );
+		$this->assertNotContains( self::RP_TAG, $this->ever_added );
 	}
 }

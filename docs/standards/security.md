@@ -33,7 +33,7 @@ reviewer's first round finds nothing that is written here.
   (`manage_options` by default, `manage_woocommerce` for plugins meant for shop managers, DCP-016);
   `manage_options` for the license key and dangerous tools; `manage_woocommerce` for AJAX and REST of
   WooCommerce features. Same capability on the menu entry and in the callback.
-- **(decided 2026-11-28)** AI abilities (DCP-020): nothing is registered at access level `off`;
+- **(decided)** AI abilities (DCP-020): nothing is registered at access level `off`;
   only a person in wp-admin (Digital Challenge → AI assistant) raises the level (the guard refuses abilities,
   REST, AJAX, cron and WP-CLI); `read_changes` ends after 24 hours unless a person chose and
   confirmed "permanently", checked on every request (fail closed). Every write ability needs the
@@ -75,7 +75,10 @@ reviewer's first round finds nothing that is written here.
   `DC_Licenses::is_saved_redirect()` (pattern DCP-001).
 - No transients (or options) for UI state such as one-time notices (team preference): use the
   redirect flag above, or state the page can compute.
-- No `eval`, `unserialize` of external data, `extract`, or shell calls.
+- No `eval`, `extract`, backticks, `unserialize` or shell calls (`exec`, `shell_exec`, `system`,
+  `passthru`, `proc_open`, `popen`): the security sniffs block them. Where one is really needed
+  (e.g. `unserialize` of the plugin's own stored data, never of a request or an API response), the
+  line carries `// phpcs:ignore <sniff> -- <reason>`, and the security reviewer checks the reason.
 - Uninstall clears scheduled work and removes the plugin's own data (wordpress-plugin.md →
   Uninstall and deactivation; opt-in setting only where the human decided the data is worth
   keeping). It never touches what other plugins created.

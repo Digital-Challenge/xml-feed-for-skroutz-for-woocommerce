@@ -5,28 +5,21 @@
 
 use Brain\Monkey\Functions;
 
-if ( ! class_exists( 'WP_Error' ) ) {
-	// Minimal stand-in for the WordPress class, which unit tests do not load.
-	class WP_Error {
-
-		public $code;
-		public $message;
-
-		public function __construct( $code = '', $message = '' ) {
-			$this->code    = $code;
-			$this->message = $message;
-		}
-
-		public function get_error_code() {
-			return $this->code;
-		}
-	}
-}
-
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-agent-access.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-agent-access.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-change-log.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-product-field-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-missing-data-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-generation-stats-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-setting-values-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 

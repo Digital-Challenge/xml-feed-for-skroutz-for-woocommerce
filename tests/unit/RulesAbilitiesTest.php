@@ -6,12 +6,23 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-agent-access.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-agent-access.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-change-log.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-abilities.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-product-field-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-missing-data-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-generation-stats-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-setting-values-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-product-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-rules-file.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-rules-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-rules-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 
@@ -67,6 +78,15 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		Functions\expect( 'current_user_can' )->once()->with( 'manage_options' )->andReturn( false );
 		$this->assertFalse( call_user_func( $definition['permission'] ) );
+	}
+
+	/**
+	 * Kind: security. the ability declares the settings capability to WordPress 7.2+.
+	 */
+	public function test_definition_declares_the_settings_capability(): void {
+		$definition = ( new Dicha_Skroutz_Feed_Rules_Abilities() )->definitions()['get-skroutz-feed-rules'];
+
+		$this->assertSame( [ 'manage_options' ], $definition['capabilities'] );
 	}
 
 	/**

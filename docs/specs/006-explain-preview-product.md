@@ -478,16 +478,9 @@ Answers (Theo, 2026-11-30): 1 yes, 1000 is enough (the measured-cost fallback st
 
 ## Follow-ups
 - (from 005, still open) WooCommerce log entries of the creator in `get-last-errors`.
-- Spec 009 needs Theo's yes on a write path in the generation (`docs/decisions.md` → "Specs 006 to 009").
 - [F-UP-006-1] (performance review of the spec) The 1000-variation measurement covers only the
   size-grouping path. Add `create 1000 nosize` to `tests/manual/large-variable-product.php` to measure
   1000 one-variation groups (second attribute not a size) with the same limits.
-- [F-UP-006-11] (security delta review, low; the rest of F-UP-006-5 after its fix) A client filter
-  outside `dicha_skroutz_feed_product_query_args` (e.g. `pre_get_posts`) that ignores `include` makes a
-  preview build the whole catalogue in one admin request; worst case a timeout (no fatal since
-  `find_max_memory_limit()`, nothing written, `manage_options` only, rate-limited). Closing it needs a
-  check inside the generation loop (`creator.php` ~273: skip any id other than a private `$preview_id`),
-  which goes beyond "one small public method" of the creator. Theo to decide.
 
 Follow-ups Next: F-UP-006-12
 

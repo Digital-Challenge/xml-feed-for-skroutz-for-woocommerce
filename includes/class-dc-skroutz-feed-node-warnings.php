@@ -72,6 +72,12 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'color'               => [ 'color', 100, [] ],
 			'description'         => [ 'description', 10000, [ 'required' ] ],
 			'quantity'            => [ 'quantity', 0, [ 'required', 'range' ] ],
+			'season'              => [ 'season', 100, [] ],
+			'size_fit'            => [ 'size_fit', 100, [] ],
+			'author'              => [ 'author', 255, [] ],
+			'country_of_origin'   => [ 'country_of_origin', 255, [] ],
+			'outlet'              => [ 'outlet', 0, [ 'yes_no' ] ],
+			'expiration_date'     => [ 'expiration_date', 255, [ 'date_format' ] ],
 		];
 	}
 
@@ -90,6 +96,7 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'link'           => [ 'variation_link', 2000, [ 'https' ] ],
 			'mpn'            => [ 'variation_mpn', 80, [] ],
 			'ean'            => [ 'variation_ean', 80, [ 'digits' ] ],
+			'outlet'         => [ 'variation_outlet', 0, [ 'yes_no' ] ],
 		];
 	}
 
@@ -111,6 +118,8 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 				}
 			}
 		}
+
+		$ids[] = 'specifications.html';
 
 		return array_values( array_unique( $ids ) );
 	}
@@ -166,12 +175,12 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 	 * @return array Hits { rule, section, field, id, value }.
 	 */
 	public function check_node( array $node, array $image_sizes = [], int $only_variation_id = 0 ): array {
-		$id   = $this->read( $node['id'] ?? null );
+		$id   = $this->read( $node['id'] ?? null, 'id' );
 		$hits = $this->check_fields( $node, self::node_fields(), '', $id, $image_sizes );
 
 		$unique = [];
 		foreach ( array_merge( [ $node['image'] ?? null ], $this->images( $node ) ) as $url ) {
-			$url = $this->read( $url );
+			$url = $this->read( $url, 'additional_imageurl' );
 			if ( '' !== $url ) {
 				$unique[ $url ] = true;
 			}
@@ -185,11 +194,11 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			if ( ! is_array( $item ) ) {
 				continue;
 			}
-			$item_id = $this->read( $item['variationid'] ?? null );
+			$item_id = $this->read( $item['variationid'] ?? null, 'variationid' );
 			if ( $only_variation_id > 0 && (int) $item_id !== $only_variation_id ) {
 				continue;
 			}
-			$hits = array_merge( $hits, $this->check_fields( $item, self::item_fields(), 'variations.', $item_id, $image_sizes ) );
+			array_push( $hits, ...$this->check_fields( $item, self::item_fields(), 'variations.', $item_id, $image_sizes ) );
 		}
 
 		return $hits;
@@ -249,18 +258,43 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			if ( 'variations' === $key ) {
 				continue;
 			}
+			if ( 'specifications' === $key && '' === $prefix ) {
+				array_push( $hits, ...$this->check_specifications( $data[ $key ], $id ) );
+				continue;
+			}
 			$field  = $prefix . $key;
 			$config = $fields[ $key ] ?? null;
 			$values = 'additional_imageurl' === $key ? $this->images( $data ) : [ $data[ $key ] ?? null ];
 
 			foreach ( $values as $raw ) {
-				$value = $this->read( $raw );
+				$value = $this->read( $raw, (string) $key );
 				if ( $config ) {
-					$hits = array_merge( $hits, $this->check_value( $config, $field, $id, $value, $image_sizes ) );
+					array_push( $hits, ...$this->check_value( $config, $field, $id, $value, $image_sizes ) );
 				}
 				if ( is_scalar( $raw ) && 1 === preg_match( '/<\/?[a-z][a-z0-9]*\b[^>]*>/i', $value ) ) {
 					$hits[] = $this->hit( 'general.html', 'general', $field, $id, $value );
 				}
+			}
+		}
+
+		return $hits;
+	}
+
+	/**
+	 * Checks the pairs of the specifications: HTML in a name or a value.
+	 *
+	 * @param mixed $specs The name => value map of the node.
+	 */
+	private function check_specifications( $specs, string $id ): array {
+		$hits = [];
+		if ( ! is_array( $specs ) ) {
+			return $hits;
+		}
+		foreach ( $specs as $name => $raw ) {
+			$name  = $this->read( (string) $name, null );
+			$value = $this->read( $raw, null );
+			if ( 1 === preg_match( '/<\/?[a-z][a-z0-9]*\b[^>]*>/i', $name . ' ' . $value ) ) {
+				$hits[] = $this->hit( 'specifications.html', 'specifications', 'specifications', $id, $name . ': ' . $value );
 			}
 		}
 
@@ -307,6 +341,12 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 		}
 		if ( in_array( 'allowed_value', $rules, true ) && ! in_array( $value, $this->allowed_availability(), true ) ) {
 			$add( 'allowed_value', $value );
+		}
+		if ( in_array( 'yes_no', $rules, true ) && ! in_array( $value, [ 'Y', 'N', 'Yes', 'No' ], true ) ) {
+			$add( 'yes_no', $value );
+		}
+		if ( in_array( 'date_format', $rules, true ) && ! Dicha_Skroutz_Feed_Field_Formats::is_date( $value ) ) {
+			$add( 'date_format', $value );
 		}
 		if ( in_array( 'avif', $rules, true ) ) {
 			$path = (string) wp_parse_url( $value, PHP_URL_PATH );
@@ -372,14 +412,15 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 	/**
 	 * Reads a value as the XML writes it.
 	 *
-	 * @param mixed $value Raw value.
+	 * @param mixed       $value     Raw value.
+	 * @param string|null $node_name The node key of the value; null for a specification name or value, which is only cleaned.
 	 */
-	private function read( $value ): string {
+	private function read( $value, ?string $node_name ): string {
 		if ( ! is_scalar( $value ) ) {
 			return '';
 		}
 
-		return trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', ' ', (string) $value ) );
+		return null === $node_name ? Dicha_Skroutz_Feed_Xml_Text::clean( $value ) : Dicha_Skroutz_Feed_Xml_Text::as_written( $node_name, $value );
 	}
 
 	/**
@@ -409,6 +450,8 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'format'        => 'The number has a wrong format.',
 			'range'         => 'The number is outside the range Skroutz allows.',
 			'allowed_value' => 'The value is not one of the availability texts Skroutz lists.',
+			'yes_no'        => 'The value is not Y, N, Yes or No.',
+			'date_format'   => 'The date is not in the format YYYY-MM-DD that Skroutz recommends.',
 			'avif'          => 'AVIF images are not supported by Skroutz.',
 			'min_size'      => 'The image is smaller than 1000 px on its longer side.',
 			'max_count'     => 'More than 15 unique images.',

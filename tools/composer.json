@@ -11,6 +11,7 @@
     "phpstan/phpstan": "^2.1",
     "szepeviktor/phpstan-wordpress": "^2.0",
     "php-stubs/woocommerce-stubs": "*",
+    "php-stubs/wp-cli-stubs": "^2.11",
     "phpunit/phpunit": "^9.6",
     "brain/monkey": "^2.6",
     "yoast/phpunit-polyfills": "^2.0"

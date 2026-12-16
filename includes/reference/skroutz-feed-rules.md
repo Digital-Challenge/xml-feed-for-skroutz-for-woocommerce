@@ -10,7 +10,7 @@ what the plugin does not check itself. Each section starts with `## <Skroutz fie
 - Sources:
   - English: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.en.html.md.erb
   - Greek: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.el.html.md.erb
-- Read on 2026-12-01 (last commit of the sources 2026-11-13).
+- Read on 2026-12-05 (last commit of the sources 2026-11-13).
 - How to update: keep the section ids, update the date above, and update `Dicha_Skroutz_Feed_Node_Warnings` when a checked limit changes.
 
 ## General rules {#general}
@@ -203,6 +203,82 @@ Node: `quantity`. Required: yes. Max: 8 characters.
 
 Plugin checks: quantity.required, quantity.range
 
+## Season {#season}
+
+Node: `season`. Required: no. Max: 100 characters.
+
+- The season associated with the product. Useful for fashion and seasonal items. Example: `SS26`.
+- Product level only.
+
+Plugin checks: season.max_length
+
+## Size Fit {#size_fit}
+
+Node: `size_fit`. Required: no. Max: 100 characters.
+
+- The fit type of the product. Applicable to fashion/apparel items. Example: `regular`.
+- Product level only.
+
+Plugin checks: size_fit.max_length
+
+## Author {#author}
+
+Node: `author`. Required: no. Max: 255 characters.
+
+- The author of the product. Useful for books and publications. Example: `J.K. Rowling`.
+- Product level only.
+- A Specifications entry for it is ignored.
+
+Plugin checks: author.max_length
+
+## Country of Origin {#country_of_origin}
+
+Node: `country_of_origin`. Required: no. Max: 255 characters.
+
+- The country where the product was manufactured. Example: `Greece`.
+- Product level only. No allowed values or format are stated.
+- A Specifications entry for it is ignored.
+
+Plugin checks: country_of_origin.max_length
+
+## Outlet {#outlet}
+
+Node: `outlet`. Required: no. Max: 1 character (the table's value).
+
+- Indicates whether the product is an outlet item. Allowed values: `Y`, `N`, `Yes`, `No`. Example: `Y`.
+- The length 1 and the values `Yes` and `No` contradict each other; the plugin writes only `Y`, never `N`, which meets
+  both. A simple product gets `<outlet>Y</outlet>` at top level. A product with size variations gets no outlet node
+  on its entry; each size `<variation>` gets `Y` from its own value, else the product's. A colour entry without sizes
+  is outlet when all its variations say so, not when all say not, else as its product.
+- It can also be set per size variation (see Variation Outlet).
+
+Plugin checks: outlet.yes_no
+
+## Expiration Date {#expiration_date}
+
+Node: `expiration_date`. Required: no. Max: 255 characters.
+
+- The expiration date of the product. Useful for perishable goods, cosmetics, and supplements. Recommended format:
+  `YYYY-MM-DD`. Example: `2026-12-31`.
+- Product level only: a size variation has no such node.
+
+Plugin checks: expiration_date.max_length, expiration_date.date_format
+
+## Specifications {#specifications}
+
+Node: `specifications`, one `spec` per specification (`<spec name="...">value</spec>`). Required: no. Max: none stated.
+
+- Skroutz (EN, EL): arbitrary product-specific attributes as key-value pairs, the product attributes that no basic XML field covers. The `name` XML attribute is the name, the text is the value.
+- Skroutz stores these extra attributes and may use them internally for catalogue enrichment.
+- Names and values must not contain HTML notation.
+- If the same `name` appears more than once, the last occurrence is taken into consideration.
+- Not for information a dedicated feed field already covers (for example `manufacturer`, `mpn`, `color`, `size`, `author`, `country_of_origin`): such entries are ignored.
+- Product level only: a size `<variation>` has no specifications.
+- Limits on the number of specs, the length of a name or value, and how Skroutz matches a name to a dedicated field are not stated.
+- The plugin writes the product attributes the shop chose (at most 10): the attribute label from Products > Attributes as the name, the product's terms joined with `, ` as the value (a value is cut to 1,024 characters), in the order of the product page, with the value in CDATA. An attribute used for variations gives each entry the value of its own variations ("Any" gives the parent's terms). An attribute is left out of an entry whose own node already holds its value (manufacturer, color, size, season, size_fit, author, country_of_origin). The node is the last one in the product.
+
+Plugin checks: specifications.html
+
 ## Size Variations {#size_variations}
 
 Node: `variations`. Required: no (footnote 4: recommended where sizes are required). Max: none stated.
@@ -278,16 +354,22 @@ Node: `variations.ean`. Required: no (beta). Max: 80 characters (the table's val
 
 Plugin checks: variation_ean.max_length, variation_ean.digits
 
+## Variation Outlet {#variation_outlet}
+
+Node: `variations.outlet`. Required: no (not beta). Max: 1 character (the table's value).
+
+- Indicates whether this specific variation is an outlet item. It overrides the product-level outlet value for the
+  given variation. Allowed values: `Y`, `N`, `Yes`, `No`. Example: `Y`.
+- The plugin writes only `Y`, never `N`: each size variation gets `Y` when its own value says outlet, else when the
+  product's does.
+
+Plugin checks: variation_outlet.yes_no
+
 ## Other fields {#other_fields}
 
 Not written by the plugin. Required: no.
 
 - Wholesale Price: 2 decimals, `>= 0`, without VAT.
-- Season: max 100. Size Fit: max 100.
-- Outlet: max 1; `Y`, `N`, `Yes`, `No` (also per variation).
-- Author: max 255. Country of Origin: max 255.
-- Expiration Date: max 255, format `YYYY-MM-DD`.
-- Specifications (`<spec name>`): no HTML, not for fields that already exist.
 - InStock: deprecated.
 
 Plugin checks: none

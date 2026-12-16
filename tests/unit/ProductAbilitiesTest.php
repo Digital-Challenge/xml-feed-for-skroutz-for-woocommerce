@@ -6,10 +6,21 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-agent-access.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-agent-access.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-change-log.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-abilities.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-product-field-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-missing-data-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-generation-stats-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-setting-values-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-product-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 
@@ -72,6 +83,15 @@ class ProductAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 			$this->assertSame( 'read', $definition['level'] );
 			$this->assertTrue( $definition['readonly'] );
 			$this->assertSame( [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ], $definition['permission'] );
+		}
+	}
+
+	/**
+	 * security: both abilities declare the settings capability to WordPress 7.2+.
+	 */
+	public function test_definitions_declare_the_settings_capability(): void {
+		foreach ( ( new Dicha_Skroutz_Feed_Product_Abilities() )->definitions() as $definition ) {
+			$this->assertSame( [ 'manage_options' ], $definition['capabilities'] );
 		}
 	}
 

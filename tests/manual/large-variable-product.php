@@ -2,13 +2,15 @@
 /**
  * Fixture (spec 006), local site only: a published variable product with many variations, to measure explain().
  *
- * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/large-variable-product.php create [n]
+ * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/large-variable-product.php create [n] [nosize] [private <k>]
  * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/large-variable-product.php delete
  *
  * `create` makes "DC perf fixture" with n variations (1000 by default, n/25 colours times 25 sizes), each with price 10,
  * in stock, and its own image attachment: its own file `uploads/dc-perf-fixture/<n>.jpg` (a copy of one existing image, so
  * its own URL) with real metadata (width, height and a `sizes` array). Every post and term carries the
  * meta `_dc_perf_fixture`; the attributes the script created are remembered in the option `dc_perf_fixture_attributes`.
+ * `nosize` gives the product one non-size attribute (a colour per variation), so each variation is its own group (F-UP-006-1).
+ * `private <k>` disables the last k variations (status private).
  * `delete` removes only what carries the marker.
  */
 
@@ -133,7 +135,13 @@ if ( dc_perf_posts() ) {
 }
 
 $dc_n       = max( 25, (int) ( $args[1] ?? 1000 ) );
-$dc_colours = (int) ceil( $dc_n / 25 );
+$dc_nosize  = in_array( 'nosize', $args, true );
+$dc_private = 0;
+$dc_pos     = array_search( 'private', $args, true );
+if ( false !== $dc_pos ) {
+	$dc_private = max( 0, (int) ( $args[ $dc_pos + 1 ] ?? 0 ) );
+}
+$dc_colours = $dc_nosize ? $dc_n : (int) ceil( $dc_n / 25 );
 $dc_created = [];
 $dc_color   = dc_perf_taxonomy( 'dicha_skroutz_feed_color', 'color', $dc_created );
 $dc_size    = dc_perf_taxonomy( 'dicha_skroutz_feed_size', 'size', $dc_created );
@@ -152,7 +160,7 @@ $dc_terms = [
 	$dc_size  => [],
 ];
 
-foreach ( [ $dc_color => $dc_colours, $dc_size => 25 ] as $dc_tax => $dc_count ) {
+foreach ( [ $dc_color => $dc_colours, $dc_size => $dc_nosize ? 0 : 25 ] as $dc_tax => $dc_count ) {
 	for ( $dc_i = 1; $dc_i <= $dc_count; $dc_i++ ) {
 		$dc_term = wp_insert_term( 'DC perf ' . $dc_i, $dc_tax, [ 'slug' => 'dcperf-' . $dc_i ] );
 
@@ -227,7 +235,7 @@ $dc_parent->set_category_ids( $dc_model ? $dc_model->get_category_ids() : [] );
 $dc_parent->set_image_id( $dc_make_image() );
 
 $dc_attributes = [];
-foreach ( [ $dc_color, $dc_size ] as $dc_tax ) {
+foreach ( $dc_nosize ? [ $dc_color ] : [ $dc_color, $dc_size ] as $dc_tax ) {
 	$dc_attribute = new WC_Product_Attribute();
 	$dc_attribute->set_id( wc_attribute_taxonomy_id_by_name( $dc_tax ) );
 	$dc_attribute->set_name( $dc_tax );
@@ -243,15 +251,15 @@ update_post_meta( $dc_parent_id, DC_PERF_MARKER, 1 );
 
 $dc_made = 0;
 for ( $dc_c = 1; $dc_c <= $dc_colours && $dc_made < $dc_n; $dc_c++ ) {
-	for ( $dc_s = 1; $dc_s <= 25 && $dc_made < $dc_n; $dc_s++ ) {
+	for ( $dc_s = 1; $dc_s <= ( $dc_nosize ? 1 : 25 ) && $dc_made < $dc_n; $dc_s++ ) {
 		$dc_variation = new WC_Product_Variation();
 		$dc_variation->set_parent_id( $dc_parent_id );
-		$dc_variation->set_status( 'publish' );
+		$dc_variation->set_status( $dc_made >= $dc_n - $dc_private ? 'private' : 'publish' );
 		$dc_variation->set_regular_price( '10' );
 		$dc_variation->set_stock_status( 'instock' );
 		$dc_variation->set_image_id( $dc_make_image() );
 		$dc_variation->set_attributes(
-			[
+			$dc_nosize ? [ $dc_color => 'dcperf-' . $dc_c ] : [
 				$dc_color => 'dcperf-' . $dc_c,
 				$dc_size  => 'dcperf-' . $dc_s,
 			]

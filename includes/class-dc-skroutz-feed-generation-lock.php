@@ -52,7 +52,80 @@ class Dicha_Skroutz_Feed_Generation_Lock {
 	 */
 	public function __construct( string $feed_type ) {
 
-		$this->option_name = self::OPTION_PREFIX . sanitize_key( $feed_type );
+		$this->option_name = self::option_name( $feed_type );
+	}
+
+
+	/**
+	 * The name of the lock option of a feed type.
+	 *
+	 * @param string $feed_type The feed type.
+	 */
+	public static function option_name( string $feed_type ): string {
+
+		return self::OPTION_PREFIX . sanitize_key( $feed_type );
+	}
+
+
+	/**
+	 * Time of the lock of a feed type, read fresh from the database.
+	 *
+	 * @param string $feed_type The feed type.
+	 *
+	 * @return int|null Unix time of the last heartbeat, null when there is no lock.
+	 */
+	public static function read_time( string $feed_type ): ?int {
+
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the lock rows are written by direct queries and must be read fresh
+		$value = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
+				self::option_name( $feed_type )
+			)
+		);
+
+		return is_string( $value ) && '' !== $value ? (int) $value : null;
+	}
+
+
+	/**
+	 * Whether a lock time is old enough for a run to take the lock over.
+	 *
+	 * @param int $lock_time Unix time of the lock.
+	 * @param int $now       Unix time now.
+	 */
+	public static function is_stale( int $lock_time, int $now ): bool {
+
+		return ( $now - $lock_time ) >= self::STALE_AFTER;
+	}
+
+
+	/**
+	 * Whether a generation of any feed type holds a lock that is not stale.
+	 *
+	 * @param int $now Unix time now.
+	 */
+	public static function any_running( int $now ): bool {
+
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the lock rows are written by direct queries and must be read fresh
+		$values = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT option_value FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$wpdb->esc_like( self::OPTION_PREFIX ) . '%'
+			)
+		);
+
+		foreach ( (array) $values as $value ) {
+			if ( ! self::is_stale( (int) $value, $now ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 
@@ -94,7 +167,7 @@ class Dicha_Skroutz_Feed_Generation_Lock {
 			$wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $this->option_name )
 		);
 
-		if ( ! is_string( $current ) || ( time() - (int) $current ) < self::STALE_AFTER ) {
+		if ( ! is_string( $current ) || ! self::is_stale( (int) $current, time() ) ) {
 			return false;
 		}
 

@@ -8,6 +8,13 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-data-helper.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-checks.php';
 
 /**
@@ -35,7 +42,7 @@ trait Dicha_Checks_Test_Getters {
 		return (bool) ( $this->props['downloadable'] ?? false );
 	}
 
-	public function get_tag_ids() {
+	public function get_tag_ids( $context = 'view' ) {
 		return $this->props['tag_ids'] ?? [];
 	}
 }
@@ -62,6 +69,13 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 	private array $options = [];
 
 	/**
+	 * Creator options given to the checks as they are.
+	 *
+	 * @var array
+	 */
+	private array $extra = [];
+
+	/**
 	 * The term ids get_term() was asked for.
 	 *
 	 * @var int[]
@@ -72,6 +86,7 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 		parent::set_up();
 
 		$this->options     = [];
+		$this->extra       = [];
 		$this->terms_asked = [];
 
 		Functions\when( 'get_option' )->alias(
@@ -109,8 +124,31 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( '__' )->returnArg();
 	}
 
-	private function checks(): Dicha_Skroutz_Feed_Product_Checks {
-		return new Dicha_Skroutz_Feed_Product_Checks();
+	private function checks( string $feed_type = 'skroutz' ): Dicha_Skroutz_Feed_Product_Checks {
+		$map = [
+			'dicha_skroutz_feed_include_backorders'    => 'include_backorders',
+			'dicha_skroutz_feed_filter_categories'     => 'selected_cats',
+			'dicha_skroutz_incl_excl_mode_categories'  => 'cats_incl_mode',
+			'dicha_skroutz_feed_filter_tags'           => 'selected_tags',
+			'dicha_skroutz_incl_excl_mode_tags'        => 'tags_incl_mode',
+			'dicha_skroutz_feed_global_markup'         => 'global_markup',
+			'dicha_skroutz_feed_availability'          => 'xml_availability',
+			'dicha_skroutz_feed_size'                  => 'size',
+			'dicha_skroutz_feed_color'                 => 'color',
+		];
+		$options = [];
+
+		foreach ( $map as $name => $key ) {
+			if ( isset( $this->options[ $name ] ) ) {
+				$options[ $key ] = $this->options[ $name ];
+			}
+		}
+
+		foreach ( [ 'size', 'color' ] as $key ) {
+			$options[ $key ] = Dicha_Skroutz_Feed_Attributes::prefix( $options[ $key ] ?? [] );
+		}
+
+		return new Dicha_Skroutz_Feed_Product_Checks( $options + $this->extra, $feed_type );
 	}
 
 	/**
@@ -228,7 +266,7 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_variation_checks(): void {
 		$this->options['dicha_skroutz_feed_size'] = [ 'size' ];
 		$parent = new Dicha_Checks_Test_Variable( [ 'id' => 1 ] );
-		$items  = $this->checks()->variation_checks( new Dicha_Checks_Test_Variation( [ 'id' => 2, 'price' => '5', 'variation_attributes' => [ 'attribute_pa_size' => 'm' ] ] ), $parent );
+		$items  = $this->checks()->variation_checks( new Dicha_Checks_Test_Variation( [ 'id' => 2, 'price' => '5', 'variation_attributes' => [ 'pa_size' => 'm' ] ] ), $parent );
 
 		$this->assertSame( [], array_filter( array_column( $items, 'pass' ), fn( $pass ) => ! $pass ) );
 
@@ -236,7 +274,7 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 			'variation_status'    => [ 'status' => 'private', 'price' => '5' ],
 			'variation_price'     => [ 'price' => '' ],
 			'variation_stock'     => [ 'price' => '5', 'stock_status' => 'onbackorder' ],
-			'variation_any_value' => [ 'price' => '5', 'variation_attributes' => [ 'attribute_pa_size' => '' ] ],
+			'variation_any_value' => [ 'price' => '5', 'variation_attributes' => [ 'pa_size' => '' ] ],
 		];
 
 		foreach ( $bad as $id => $props ) {
@@ -245,7 +283,7 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 		}
 
 		// An empty value of an attribute that is neither size nor colour does not matter.
-		$items = $this->checks()->variation_checks( new Dicha_Checks_Test_Variation( [ 'price' => '5', 'variation_attributes' => [ 'attribute_pa_other' => '' ] ] ), $parent );
+		$items = $this->checks()->variation_checks( new Dicha_Checks_Test_Variation( [ 'price' => '5', 'variation_attributes' => [ 'pa_other' => '' ] ] ), $parent );
 		$this->assertTrue( $this->find( $items, 'variation_any_value' )['pass'] );
 	}
 
@@ -283,6 +321,25 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: meta text that is not a number is a Skroutz price that computes to 0, as in the feed (error 30).
+	 */
+	public function test_price_non_numeric_skroutz_meta_follows_the_feed(): void {
+		$price = $this->checks()->price( $this->simple( [ 'price' => '10', 'meta' => [ 'dicha_skroutz_feed_price' => 'abc' ] ] ) );
+
+		if ( PHP_VERSION_ID < 80000 ) {
+			// On PHP 7.4 max( 0.0, 'abc' ) is 0.0, so the feed and the explainer both use the shop price.
+			$this->assertSame( 'shop_price', $price['source'] );
+		} else {
+			$this->assertSame( 'skroutz_price', $price['source'] );
+			$this->assertSame( '0', $price['skroutz_price'] );
+			$this->assertSame( '0', $price['computed'] );
+		}
+
+		$negative = $this->checks()->price( $this->simple( [ 'price' => '10', 'meta' => [ 'dicha_skroutz_feed_price' => '-3' ] ] ) );
+		$this->assertSame( 'shop_price', $negative['source'] );
+	}
+
+	/**
 	 * logic: availability from the product, its parent and the default; 5 is hidden; unknown is invalid.
 	 */
 	public function test_availability_sources(): void {
@@ -308,5 +365,120 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 		$unknown = $this->checks()->availability( $this->simple( [ 'meta' => [ 'dicha_skroutz_feed_custom_availability' => '99' ] ] ) );
 		$this->assertFalse( $unknown['valid'] );
 		$this->assertNull( $unknown['text'] );
+	}
+
+	/**
+	 * A variation with the given attributes, checked against a parent.
+	 */
+	private function any_value_check( array $attributes, ?WC_Product_Variable $parent = null ): array {
+		$items = $this->checks()->variation_checks(
+			new Dicha_Checks_Test_Variation( [ 'price' => '5', 'variation_attributes' => $attributes ] ),
+			$parent ? $parent : new Dicha_Checks_Test_Variable( [ 'id' => 1 ] )
+		);
+
+		return $this->find( $items, 'variation_any_value' );
+	}
+
+	/**
+	 * regression: the availability reads the filtered meta key, as the feed does (C1).
+	 */
+	public function test_availability_reads_the_filtered_meta_key(): void {
+		Filters\expectApplied( 'dicha_skroutz_feed_availability_meta_key' )->andReturn( 'my_key' );
+
+		$result = $this->checks()->availability( $this->simple( [ 'meta' => [ 'my_key' => '2', 'dicha_skroutz_feed_custom_availability' => '3' ] ] ) );
+
+		$this->assertSame( 'product', $result['source'] );
+		$this->assertSame( '2', $result['value'] );
+	}
+
+	/**
+	 * regression: a Greek size attribute left on "Any" fails the check, listed by its settings slug (C2a).
+	 */
+	public function test_greek_any_size_fails(): void {
+		global $wc_product_attributes;
+		$wc_product_attributes = [ 'pa_μέγεθος' => (object) [ 'attribute_id' => 3, 'attribute_name' => 'μέγεθος' ] ];
+		Functions\when( 'sanitize_title' )->alias( 'rawurlencode' );
+		$this->options['dicha_skroutz_feed_size'] = [ 'μέγεθος' ];
+
+		$check = $this->any_value_check( [ 'pa_' . rawurlencode( 'μέγεθος' ) => '' ] );
+
+		$this->assertFalse( $check['pass'] );
+		$this->assertSame( [ 'pa_μέγεθος' ], $check['detail']['attributes'] );
+
+		unset( $GLOBALS['wc_product_attributes'] );
+	}
+
+	/**
+	 * regression: a no-variations category or the size filter lets an "Any" size pass (C2b).
+	 */
+	public function test_any_size_passes_for_no_variations_category_and_size_filter(): void {
+		$this->options['dicha_skroutz_feed_size'] = [ 'size' ];
+		$this->extra                             = [ 'cats_with_no_vars_support' => [ 4 ] ];
+		$parent                                  = new Dicha_Checks_Test_Variable( [ 'id' => 1, 'category_ids' => [ 4 ] ] );
+
+		$this->assertTrue( $this->any_value_check( [ 'pa_size' => '' ], $parent )['pass'] );
+
+		$this->extra = [];
+		Filters\expectApplied( 'dicha_skroutz_feed_size_vars_atts_for_product' )->andReturn( [] );
+
+		$this->assertTrue( $this->any_value_check( [ 'pa_size' => '' ] )['pass'] );
+	}
+
+	/**
+	 * regression: a size value of 0 fails the check, as the feed leaves the variation out (C2c).
+	 */
+	public function test_zero_size_value_fails(): void {
+		$this->options['dicha_skroutz_feed_size'] = [ 'size' ];
+
+		$this->assertFalse( $this->any_value_check( [ 'pa_size' => '0' ] )['pass'] );
+	}
+
+	/**
+	 * regression: the filtered creator options reach the checks through for_feed() (C3).
+	 */
+	public function test_for_feed_uses_the_filtered_options(): void {
+		Functions\when( 'wc_clean' )->returnArg();
+		Functions\when( 'sanitize_text_field' )->returnArg();
+		Filters\expectApplied( 'dicha_skroutz_feed_custom_options' )->andReturnUsing(
+			function ( $options ) {
+				$options['include_backorders'] = 'yes';
+				return $options;
+			}
+		);
+
+		$checks = Dicha_Skroutz_Feed_Product_Checks::for_feed( 'skroutz' );
+		$item   = $this->find( $checks->product_checks( $this->simple( [ 'stock_status' => 'onbackorder' ] ) ), 'stock_status' );
+
+		$this->assertTrue( $item['pass'] );
+	}
+
+	/**
+	 * regression: the filters receive the feed type of the checks, not a fixed one (C4).
+	 */
+	public function test_filters_receive_the_feed_type_of_the_checks(): void {
+		$seen_exclude = null;
+		$seen_key     = null;
+		Filters\expectApplied( 'dicha_skroutz_feed_exclude_variation_from_xml' )->andReturnUsing(
+			function ( $excluded, $variation, $parent, $type ) use ( &$seen_exclude ) {
+				$seen_exclude = $type;
+				return $excluded;
+			}
+		);
+		Filters\expectApplied( 'dicha_skroutz_feed_availability_meta_key' )->andReturnUsing(
+			function ( $key, $type ) use ( &$seen_key ) {
+				$seen_key = $type;
+				return $key;
+			}
+		);
+
+		$checks = $this->checks( 'bestprice' );
+		$checks->variation_checks(
+			new Dicha_Checks_Test_Variation( [ 'price' => '5', 'variation_attributes' => [] ] ),
+			new Dicha_Checks_Test_Variable( [ 'id' => 1 ] )
+		);
+		$checks->availability( $this->simple() );
+
+		$this->assertSame( 'bestprice', $seen_exclude );
+		$this->assertSame( 'bestprice', $seen_key );
 	}
 }

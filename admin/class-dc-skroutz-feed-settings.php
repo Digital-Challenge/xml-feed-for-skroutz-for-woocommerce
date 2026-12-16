@@ -186,6 +186,7 @@ class Dicha_Skroutz_Feed_Settings {
 		}
 
 		$last_run = Dicha_Skroutz_Feed_Monitor::get_last_run_display_time();
+		$feed_url = Dicha_Skroutz_Feed_Paths::get_default_xml_file_url();
 		?>
 		<div class="wrap xml-feed-for-skroutz-for-woocommerce-settings">
 			<?php $this->print_feed_result_notice(); ?>
@@ -196,11 +197,15 @@ class Dicha_Skroutz_Feed_Settings {
 				</p>
 				<p><?php esc_html_e( 'Submit the following URL to Skroutz or BestPrice:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 					<br>
-					<code><?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?></code>
+					<code><?php echo esc_url( $feed_url ); ?></code>
+					<button type="button" class="button button-small dicha-skroutz-copy-url"
+					        data-url="<?php echo esc_url( $feed_url ); ?>"
+					        data-copied="<?php esc_attr_e( 'Copied!', 'xml-feed-for-skroutz-for-woocommerce' ); ?>"
+					        data-manual="<?php esc_attr_e( 'Press Ctrl+C to copy', 'xml-feed-for-skroutz-for-woocommerce' ); ?>"><?php esc_html_e( 'Copy URL', 'xml-feed-for-skroutz-for-woocommerce' ); ?></button>
 				</p>
 				<p class="submit">
 					<?php if ( $last_run ) : ?>
-						<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?>" target="_blank" class="button button-primary">
+						<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url() ); ?>" target="_blank" class="button button-primary">
 							<?php esc_html_e( 'View XML feed', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 						</a>
 					<?php endif; ?>
@@ -210,6 +215,7 @@ class Dicha_Skroutz_Feed_Settings {
 				<input type="hidden" name="action" value="dicha_skroutz_feed_create_feed">
 				<?php wp_nonce_field( 'dicha_skroutz_feed_create_feed' ); ?>
 			</form>
+			<?php ( new Dicha_Skroutz_Feed_Url_Settings() )->render_url_box(); ?>
 			<div class="dicha-skroutz-feed-documentation-wrapper">
 				<h2><?php esc_html_e( 'Setup Guide & Documentation', 'xml-feed-for-skroutz-for-woocommerce' ); ?></h2>
 				<p>
@@ -263,7 +269,7 @@ class Dicha_Skroutz_Feed_Settings {
 			?>
 			<div class="notice notice-success">
 				<p><?php esc_html_e( 'XML feed was generated successfully!', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-					<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?>"
+					<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url() ); ?>"
 					   target="_blank"><?php esc_html_e( 'View XML', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 				</p>
 			</div>
@@ -305,6 +311,27 @@ class Dicha_Skroutz_Feed_Settings {
 		$schedule_fields = new Dicha_Skroutz_Feed_Schedule_Fields();
 
 		// First add_settings_section, before add_settings_field
+		// The private feed URL: the first section, only until it is turned on (one way).
+		if ( ! Dicha_Skroutz_Feed_File_Name::is_on() ) {
+			$url_settings = new Dicha_Skroutz_Feed_Url_Settings();
+
+			add_settings_section(
+				'dicha_skroutz_feed_url_section',
+				__( 'Feed URL', 'xml-feed-for-skroutz-for-woocommerce' ),
+				[ $url_settings, 'print_section_info' ],
+				self::SECTIONS_PAGE
+			);
+
+			add_settings_field(
+				Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE,
+				__( 'Private feed URL', 'xml-feed-for-skroutz-for-woocommerce' ),
+				[ $url_settings, 'render_private_field' ],
+				self::SECTIONS_PAGE,
+				'dicha_skroutz_feed_url_section',
+				[ 'class' => Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE ]
+			);
+		}
+
 		add_settings_section(
 			'dicha_skroutz_feed_cron_section',
 			__( 'Feed generation schedule', 'xml-feed-for-skroutz-for-woocommerce' ),
@@ -314,8 +341,17 @@ class Dicha_Skroutz_Feed_Settings {
 
 		add_settings_section(
 			'dicha_skroutz_feed_settings_section',
-			__( 'Settings for Plugin Skroutz/Best Price XML', 'xml-feed-for-skroutz-for-woocommerce' ),
+			__( 'Product data', 'xml-feed-for-skroutz-for-woocommerce' ),
 			[ $data_fields, 'print_skroutz_settings_info' ],
+			self::SECTIONS_PAGE
+		);
+
+		$optional_form = new Dicha_Skroutz_Feed_Optional_Fields_Form( $data_fields );
+
+		add_settings_section(
+			'dicha_skroutz_feed_optional_fields_section',
+			__( 'Optional product data', 'xml-feed-for-skroutz-for-woocommerce' ),
+			[ $optional_form, 'print_section_info' ],
 			self::SECTIONS_PAGE
 		);
 
@@ -382,6 +418,33 @@ class Dicha_Skroutz_Feed_Settings {
 			}
 		}
 
+		foreach ( Dicha_Skroutz_Feed_Optional_Fields::FIELDS as $field => $definition ) {
+			add_settings_field(
+				$definition['option'],
+				Dicha_Skroutz_Feed_Optional_Fields::label( $field ),
+				[ $optional_form, 'render_field' ],
+				self::SECTIONS_PAGE,
+				'dicha_skroutz_feed_optional_fields_section',
+				[
+					'class'     => $definition['option'],
+					'label_for' => $definition['option'],
+					'field'     => $field,
+				]
+			);
+		}
+
+		add_settings_field(
+			Dicha_Skroutz_Feed_Specifications::OPTION,
+			__( 'Specifications', 'xml-feed-for-skroutz-for-woocommerce' ),
+			[ $optional_form, 'render_specifications' ],
+			self::SECTIONS_PAGE,
+			'dicha_skroutz_feed_optional_fields_section',
+			[
+				'class'     => Dicha_Skroutz_Feed_Specifications::OPTION,
+				'label_for' => Dicha_Skroutz_Feed_Specifications::OPTION,
+			]
+		);
+
 		// Register the settings so options.php saves them, each with its sanitizer. No `default`: it would change what get_option() returns.
 		$sanitizers = [
 			'sanitize_attribute_list' => [ 'array', [ 'dicha_skroutz_feed_manufacturer', 'dicha_skroutz_feed_color', 'dicha_skroutz_feed_size', 'dicha_skroutz_feed_title_attributes', 'dicha_skroutz_feed_filter_categories', 'dicha_skroutz_feed_filter_tags' ] ],
@@ -391,11 +454,19 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_categories_mode' => [ 'string', [ 'dicha_skroutz_incl_excl_mode_categories' ] ],
 			'sanitize_tags_mode'      => [ 'string', [ 'dicha_skroutz_incl_excl_mode_tags' ] ],
 			'sanitize_log_level'      => [ 'string', [ 'dicha_skroutz_feed_log_level' ] ],
+			'sanitize_private_file_name' => [ 'string', [ Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE ] ],
 			'sanitize_global_markup'  => [ 'string', [ 'dicha_skroutz_feed_global_markup' ] ],
 			'sanitize_shipping_cost'  => [ 'string', [ 'dicha_skroutz_feed_shipping_cost' ] ],
 			'sanitize_free_shipping'  => [ 'string', [ 'dicha_skroutz_feed_free_shipping' ] ],
 			'sanitize_monitor_email'  => [ 'string', [ 'dicha_skroutz_feed_monitor_email' ] ],
 			'sanitize_cron'           => [ 'array', [ 'dicha_skroutz_feed_cron' ] ],
+			'sanitize_season'        => [ 'array', [ 'dicha_skroutz_feed_season' ] ],
+			'sanitize_size_fit'      => [ 'array', [ 'dicha_skroutz_feed_size_fit' ] ],
+			'sanitize_author'        => [ 'array', [ 'dicha_skroutz_feed_author' ] ],
+			'sanitize_country_of_origin' => [ 'array', [ 'dicha_skroutz_feed_country_of_origin' ] ],
+			'sanitize_outlet'        => [ 'array', [ 'dicha_skroutz_feed_outlet' ] ],
+			'sanitize_expiration_date' => [ 'array', [ 'dicha_skroutz_feed_expiration_date' ] ],
+			'sanitize_specifications' => [ 'array', [ 'dicha_skroutz_feed_specifications' ] ],
 		];
 
 		foreach ( $sanitizers as $sanitizer => $registration ) {
@@ -455,6 +526,19 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
+	 * Sanitizes the Specifications setting: the attribute list, cleaned, without duplicates and at most 10 (spec 016).
+	 *
+	 * @param mixed  $input  The posted value, null when the field was not posted.
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
+	 *
+	 * @return array
+	 */
+	public function sanitize_specifications( $input, string $option = '' ): array {
+		return Dicha_Skroutz_Feed_Specifications::slugs( $this->sanitize_attribute_list( $input, $option ) );
+	}
+
+
+	/**
 	 * Sanitizes a checkbox: 'yes' or an empty string.
 	 *
 	 * @param mixed  $input  The posted value, null when the checkbox was not ticked.
@@ -469,6 +553,27 @@ class Dicha_Skroutz_Feed_Settings {
 		}
 
 		return 'yes' === $input ? 'yes' : '';
+	}
+
+
+	/**
+	 * Sanitizes the private feed URL checkbox: one way, 'yes' stays 'yes'.
+	 *
+	 * @param mixed  $input  The posted value, null when the checkbox was not ticked (or is not on the form any more).
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
+	 *
+	 * @return string
+	 */
+	public function sanitize_private_file_name( $input, string $option = '' ): string {
+
+		// the ability calls this without the filter: the option is always this one
+		$option = '' === $option ? Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE : $option;
+
+		if ( $this->refuse_truncated_save() ) {
+			return $this->stored_string( $option );
+		}
+
+		return 'yes' === $this->stored_string( $option ) || 'yes' === $input ? 'yes' : '';
 	}
 
 
@@ -681,6 +786,98 @@ class Dicha_Skroutz_Feed_Settings {
 			'h' => is_numeric( $hour ) && $hour > 0 && $hour <= 24 ? (int) $hour : '',
 			'm' => is_numeric( $minute ) && $minute >= 0 && $minute < 60 ? (int) $minute : 0,
 		];
+	}
+
+
+	/**
+	 * Sanitizes the Season setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_season( $input ): array {
+		return $this->sanitize_optional_field( $input, 'season' );
+	}
+
+
+	/**
+	 * Sanitizes the Size Fit setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_size_fit( $input ): array {
+		return $this->sanitize_optional_field( $input, 'size_fit' );
+	}
+
+
+	/**
+	 * Sanitizes the Author setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_author( $input ): array {
+		return $this->sanitize_optional_field( $input, 'author' );
+	}
+
+
+	/**
+	 * Sanitizes the Country of Origin setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_country_of_origin( $input ): array {
+		return $this->sanitize_optional_field( $input, 'country_of_origin' );
+	}
+
+
+	/**
+	 * Sanitizes the Outlet setting: the form's shape (with `tag`) or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string, tag?: string}
+	 */
+	public function sanitize_outlet( $input ): array {
+		return $this->sanitize_optional_field( $input, 'outlet' );
+	}
+
+
+	/**
+	 * Sanitizes the Expiration Date setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_expiration_date( $input ): array {
+		return $this->sanitize_optional_field( $input, 'expiration_date' );
+	}
+
+
+	/**
+	 * Sanitizes one optional field; on a truncated save the stored value, sanitized.
+	 *
+	 * @param mixed  $input The posted value.
+	 * @param string $field The field (a key of Dicha_Skroutz_Feed_Optional_Fields::FIELDS).
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string, tag?: string}
+	 */
+	private function sanitize_optional_field( $input, string $field ): array {
+
+		if ( $this->refuse_truncated_save() ) {
+			$option = Dicha_Skroutz_Feed_Optional_Fields::FIELDS[ $field ]['option'] ?? '';
+
+			return Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, $this->stored_value( [], $option ) );
+		}
+
+		return Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, $input );
 	}
 
 

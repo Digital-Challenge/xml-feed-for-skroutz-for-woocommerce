@@ -24,7 +24,23 @@ class Dicha_Skroutz_Feed_Paths {
 
 
 	/**
-	 * Generates and returns the filename for a feed, optionally customized by a filter.
+	 * The name of a feed without the random part, optionally customized by a filter.
+	 *
+	 * @param string $feed_type The type of feed, default is 'skroutz'.
+	 *
+	 * @return string The feed filename without the .xml extension and without the random part.
+	 */
+	public static function get_base_feed_filename( string $feed_type = 'skroutz' ): string {
+
+		$filename_final = trim( apply_filters( 'dicha_skroutz_feed_custom_xml_filename', $feed_type ) );
+
+		// remove .xml extension, if added by mistake
+		return preg_replace( '/\.xml$/i', '', $filename_final );
+	}
+
+
+	/**
+	 * Generates and returns the filename for a feed: the base name plus the random part when it is in use.
 	 *
 	 * @param string $feed_type The type of feed, default is 'skroutz'.
 	 *
@@ -32,10 +48,35 @@ class Dicha_Skroutz_Feed_Paths {
 	 */
 	public static function get_feed_filename( string $feed_type = 'skroutz' ): string {
 
-		$filename_final = trim( apply_filters( 'dicha_skroutz_feed_custom_xml_filename', $feed_type ) );
+		$base = self::get_base_feed_filename( $feed_type );
 
-		// remove .xml extension, if added by mistake
-		return preg_replace( '/\.xml$/i', '', $filename_final );
+		return $base . Dicha_Skroutz_Feed_File_Name::suffix( $feed_type, $base );
+	}
+
+
+	/**
+	 * The guessable name that is still written while the random part is in use.
+	 *
+	 * @param string $feed_type The type of feed, default is 'skroutz'.
+	 *
+	 * @return string The base name, or an empty string when the random part is not in use.
+	 */
+	public static function get_old_feed_filename( string $feed_type = 'skroutz' ): string {
+
+		$base = self::get_base_feed_filename( $feed_type );
+
+		return '' === Dicha_Skroutz_Feed_File_Name::suffix( $feed_type, $base ) ? '' : $base;
+	}
+
+
+	/**
+	 * The public URL of a file of the feed folder.
+	 *
+	 * @param string $name The file name without .xml.
+	 */
+	public static function get_xml_file_url( string $name ): string {
+
+		return wp_upload_dir()['baseurl'] . '/' . self::get_default_feed_upload_folder_name() . '/' . $name . '.xml';
 	}
 
 
@@ -54,6 +95,17 @@ class Dicha_Skroutz_Feed_Paths {
 
 
 	/**
+	 * The path of a file of the feed folder.
+	 *
+	 * @param string $name The file name without .xml.
+	 */
+	public static function feed_file_path( string $name ): string {
+
+		return self::get_default_feed_filepath() . $name . '.xml';
+	}
+
+
+	/**
 	 * Returns the default XML feed URL.
 	 * This is used only in the manual XML update via the XML Feed Tools section.
 	 *
@@ -61,10 +113,20 @@ class Dicha_Skroutz_Feed_Paths {
 	 */
 	public static function get_default_xml_file_url(): string {
 
-		$uploads_baseurl = wp_upload_dir()['baseurl'];
-		$feed_folder     = self::get_default_feed_upload_folder_name();
-		$feed_filename   = self::get_feed_filename();
+		return self::get_xml_file_url( self::get_feed_filename() );
+	}
 
-		return $uploads_baseurl . '/' . $feed_folder . '/' . $feed_filename . '.xml';
+
+	/**
+	 * The URL the admin links open to view the feed: the default URL with the modification time
+	 * of the file as `v`, so a browser does not show a cached older copy. No `v` when the file is missing.
+	 */
+	public static function get_default_xml_file_view_url(): string {
+
+		$url   = self::get_default_xml_file_url();
+		$path  = self::feed_file_path( self::get_feed_filename() );
+		$mtime = is_file( $path ) ? filemtime( $path ) : false;
+
+		return false === $mtime ? $url : add_query_arg( 'v', $mtime, $url );
 	}
 }

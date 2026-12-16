@@ -8,5 +8,5 @@
 /tools/vendor/
 /dist/
 /.phpunit.result.cache
-.env
-.env.*
+/.env
+/.env.*

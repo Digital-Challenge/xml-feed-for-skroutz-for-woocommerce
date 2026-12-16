@@ -36,7 +36,7 @@ class Dicha_Skroutz_Feed_Product_List {
 
 		if ( 'dicha_skroutz_feed_custom_availability' === $column_name ) {
 
-			$availability_value   = get_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', true );
+			$availability_value   = get_post_meta( $post_id, Dicha_Skroutz_Feed_Product_Fields::AVAILABILITY_META, true );
 			$availability_options = Dicha_Skroutz_Feed_Availability::get_options( true, true );
 			$availability_text    = $availability_options[ $availability_value ] ?? array_shift( $availability_options );
 
@@ -101,7 +101,7 @@ class Dicha_Skroutz_Feed_Product_List {
 
 			// add our meta query
 			$meta_query[] = [
-				'key'   => 'dicha_skroutz_feed_custom_availability',
+				'key'   => Dicha_Skroutz_Feed_Product_Fields::AVAILABILITY_META,
 				'value' => sanitize_text_field( wp_unslash( $_GET['dicha_skroutz_availability'] ) ),
 			];
 
@@ -175,37 +175,37 @@ class Dicha_Skroutz_Feed_Product_List {
 		// check user capabilities
 		if ( ! current_user_can( 'manage_woocommerce', $post_id ) ) return;
 
+		$raw = null;
+
 		// if quick edit save
 		if ( isset( $_REQUEST['_inline_edit'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_inline_edit'] ) ), 'inlineeditnonce' ) ) {
 
-			if ( isset( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) ) {
-
-				$quick_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) );
-
-				// empty is the "Default availability" option, an unknown value is not saved
-				if ( '' === $quick_edit_availability || Dicha_Skroutz_Feed_Availability::is_valid( $quick_edit_availability ) ) {
-					update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $quick_edit_availability );
-				}
+			if ( isset( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) && is_string( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) ) {
+				$raw = sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) );
 			}
 		}
 		// if bulk edit save
 		elseif ( isset( $_REQUEST['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ), 'bulk-posts' ) ) {
 
-			if ( isset( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) {
+			if ( isset( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) && is_string( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) {
 
-				if ( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] === 'restore_default' ) {
-					delete_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability' );
+				$choice = sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) );
+
+				// empty value means "No change" was selected, `restore_default` is the "Default availability" option
+				if ( 'restore_default' === $choice ) {
+					$raw = '';
 				}
-				elseif ( ! empty( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) { // empty value means "No change" was selected
-
-					$bulk_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) );
-
-					// an unknown value is not saved
-					if ( Dicha_Skroutz_Feed_Availability::is_valid( $bulk_edit_availability ) ) {
-						update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $bulk_edit_availability );
-					}
+				elseif ( '' !== $choice ) {
+					$raw = $choice;
 				}
 			}
 		}
+
+		if ( null === $raw ) {
+			return;
+		}
+
+		// the value rule and the edit_post check are in Product_Fields
+		( new Dicha_Skroutz_Feed_Product_Fields() )->save_product( $post_id, [ 'availability' => $raw ] );
 	}
 }

@@ -1,12 +1,6 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Parameter \#1 \$text of function esc_attr expects string, int given\.$#'
-			identifier: argument.type
-			count: 3
-			path: admin/class-dc-skroutz-feed-admin.php
-
-		-
 			message: '#^Binary operation "\*" between 0\.75\|0\.8 and string results in an error\.$#'
 			identifier: binaryOp.invalid
 			count: 1
@@ -65,27 +59,3 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: admin/class-dc-skroutz-feed-data-helper.php
-
-		-
-			message: '#^Call to static method add_command\(\) on an unknown class WP_CLI\.$#'
-			identifier: class.notFound
-			count: 1
-			path: includes/class-dc-skroutz-feed-cli.php
-
-		-
-			message: '#^Call to static method error\(\) on an unknown class WP_CLI\.$#'
-			identifier: class.notFound
-			count: 1
-			path: includes/class-dc-skroutz-feed-cli.php
-
-		-
-			message: '#^Call to static method success\(\) on an unknown class WP_CLI\.$#'
-			identifier: class.notFound
-			count: 1
-			path: includes/class-dc-skroutz-feed-cli.php
-
-		-
-			message: '#^Call to Dicha_Skroutz_Feed_Activator\:\:activate\(\) on a separate line has no effect\.$#'
-			identifier: staticMethod.resultUnused
-			count: 1
-			path: xml-feed-for-skroutz-for-woocommerce.php

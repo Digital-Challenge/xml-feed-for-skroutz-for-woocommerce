@@ -6,7 +6,7 @@ name: Release plugin
 # server, no SVN). It checks that every version string agrees, builds the zip from .distignore
 # (the same file list as the qa-release agent's git archive command), tags the commit and creates
 # the GitHub Release with the README.txt changelog entry as notes and the zip attached.
-# Run by a human only (Actions → Release plugin → Run workflow), never by an agent.
+# Run by a human only (Actions → Release plugin → Run workflow, from main), never by an agent.
 
 on:
     workflow_dispatch:
@@ -26,7 +26,21 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
+    # A release is built only from the release branch (main). The work happens on dev (pattern
+    # DCP-023), which is the default branch and so also the default of "Use workflow from": this job
+    # stops such a run before anything is tagged or released.
+    release-branch:
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            - name: Release only from main or master
+              if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master'
+              run: |
+                  echo "::error::Release plugin runs from the release branch, not from ${GITHUB_REF_NAME}. Choose main in 'Use workflow from'."
+                  exit 1
+
     release:
+        needs: release-branch
         runs-on: ubuntu-latest
         timeout-minutes: 10
         env:

@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-feed-context.php';
 // The classes under test may not exist yet: a missing file must fail the tests at run time, never the loading of the suite.
 foreach ( [ 'entry', 'checks', 'explainer' ] as $dc_file ) {
 	$dc_path = dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-' . $dc_file . '.php';
@@ -37,11 +38,11 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	private array $products = [];
 
 	/**
-	 * The stored last run (UTC timestamp, 0 means never).
+	 * Value of dicha_skroutz_feed_last_run.
 	 *
-	 * @var int
+	 * @var int|string
 	 */
-	private int $last_run = self::LAST_RUN;
+	private $last_run = self::LAST_RUN;
 
 	protected function set_up(): void {
 		parent::set_up();
@@ -268,6 +269,58 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 		$result = ( new Dicha_Skroutz_Feed_Product_Explainer( $this->entry, $this->checks ) )->explain( 7 );
 
 		$this->assertSame( 'in_feed', $result['verdict'] );
+	}
+
+	/**
+	 * Kind: regression. The price and the availability are read in the feed context (RightPress prices as the feed
+	 * shows them), and the filter is gone when explain() returns.
+	 */
+	public function test_price_and_availability_run_in_the_feed_context(): void {
+
+		$this->simple_product();
+		$this->entry->shouldReceive( 'for_product' )->andReturn( $this->entry_result() );
+		$seen = [];
+		$this->checks->shouldReceive( 'price' )->once()->andReturnUsing(
+			function () use ( &$seen ) {
+				$seen[] = (bool) has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+				return $this->price( '10.00' );
+			}
+		);
+		$this->checks->shouldReceive( 'availability' )->once()->andReturnUsing(
+			function () use ( &$seen ) {
+				$seen[] = (bool) has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+				return $this->availability();
+			}
+		);
+
+		( new Dicha_Skroutz_Feed_Product_Explainer( $this->entry, $this->checks ) )->explain( 7 );
+
+		$this->assertSame( [ true, true ], $seen );
+		$this->assertFalse( has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' ) );
+	}
+
+	/**
+	 * Kind: regression. The product and variation checks are read in the feed context too, and the filter is gone afterwards.
+	 */
+	public function test_product_and_variation_checks_run_in_the_feed_context(): void {
+
+		$this->variable_product();
+		$this->variation();
+		$this->entry->shouldReceive( 'for_product' )->andReturn( $this->entry_result( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation' ] ) );
+		$seen = [];
+		foreach ( [ 'product_checks', 'variation_checks' ] as $method ) {
+			$this->checks->shouldReceive( $method )->once()->andReturnUsing(
+				function () use ( &$seen ) {
+					$seen[] = (bool) has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+					return [];
+				}
+			);
+		}
+
+		( new Dicha_Skroutz_Feed_Product_Explainer( $this->entry, $this->checks ) )->explain( 21 );
+
+		$this->assertSame( [ true, true ], $seen );
+		$this->assertFalse( has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' ) );
 	}
 
 	/**
@@ -784,6 +837,19 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertTrue( $after['changed_since_last_generation'] );
 		$this->assertFalse( $before['changed_since_last_generation'] );
+	}
+
+	/**
+	 * Kind: regression. The 1.0.x text in the option is read as never generated: no product is flagged as changed.
+	 */
+	public function test_changed_since_last_generation_ignores_the_1_0_x_text(): void {
+
+		$this->last_run = '15/12/2024 10:00:00';
+		$this->simple_product( 7, [ 'date_modified' => 1800000000 ] );
+
+		$result = $this->explain( 7, $this->entry_result( [ 'last_generation' => null ] ) );
+
+		$this->assertFalse( $result['changed_since_last_generation'] );
 	}
 
 	/**

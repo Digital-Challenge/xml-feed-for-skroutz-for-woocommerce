@@ -18,8 +18,32 @@ if ( function_exists( 'as_unschedule_all_actions' ) ) {
 delete_option( 'dicha_skroutz_feed_change_log' );
 
 // The AI assistant access (both options) and the transients of the abilities.
-delete_option( 'dicha_skroutz_feed_agent_access' );
-delete_option( 'dicha_skroutz_feed_agent_access_until' );
+$dicha_skroutz_feed_delete_grant = static function () {
+	delete_option( 'dicha_skroutz_feed_agent_access' );
+	delete_option( 'dicha_skroutz_feed_agent_access_until' );
+};
+
+if ( is_multisite() ) {
+	$dicha_skroutz_feed_sites = get_sites(
+		[
+			'fields' => 'ids',
+			'number' => 0,
+		]
+	);
+	foreach ( $dicha_skroutz_feed_sites as $dicha_skroutz_feed_site_id ) {
+		switch_to_blog( $dicha_skroutz_feed_site_id );
+		$dicha_skroutz_feed_delete_grant();
+		restore_current_blog();
+	}
+}
+else {
+	$dicha_skroutz_feed_delete_grant();
+}
+
+// The private feed URL options are stored without autoload: delete_option() also clears their object cache entries,
+// so a reinstall with a persistent cache does not see a deleted 'yes'.
+delete_option( 'dicha_skroutz_feed_private_file_name' );
+delete_option( 'dicha_skroutz_feed_file_key' );
 dicha_skroutz_feed_remove_ability_transients();
 dicha_skroutz_feed_remove_plugin_options();
 

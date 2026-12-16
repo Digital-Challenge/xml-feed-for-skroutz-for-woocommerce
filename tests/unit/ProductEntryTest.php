@@ -7,8 +7,14 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-node-warnings.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-entry.php';
 
 class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -33,6 +39,13 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	 * @var bool[]
 	 */
 	private array $primed_terms = [];
+
+	/**
+	 * Stored meta by post id and key; it wins over what the stub derives from the fake product.
+	 *
+	 * @var array<int, array<string, mixed>>
+	 */
+	private array $meta = [];
 
 	/**
 	 * Whether wp_using_ext_object_cache() answers true.
@@ -64,6 +77,7 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->products     = [];
 		$this->primed       = [];
 		$this->primed_terms = [];
+		$this->meta         = [];
 		$this->ext_cache    = false;
 		$this->attachments  = [];
 		$this->log          = [];
@@ -109,8 +123,15 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		);
 		Functions\when( 'get_post_meta' )->alias(
-			function ( $id ) {
-				return $this->products[ (int) $id ]->get_image_id();
+			function ( $id, $key = '' ) {
+				$id = (int) $id;
+				if ( isset( $this->meta[ $id ][ $key ] ) ) {
+					return $this->meta[ $id ][ $key ];
+				}
+				if ( '_product_image_gallery' === $key ) {
+					return implode( ',', $this->products[ $id ]->get_gallery_image_ids() );
+				}
+				return $this->products[ $id ]->get_image_id();
 			}
 		);
 	}
@@ -195,6 +216,28 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The entry shows the text the feed writes: entities decoded (not in the description), the
+	 * specifications only cleaned, as the creator and Specifications::write_xml() write them.
+	 */
+	public function test_format_node_decodes_entities_as_the_feed_writes_them(): void {
+
+		$node = Dicha_Skroutz_Feed_Product_Entry::format_node(
+			[
+				'id'                  => 776,
+				'name'                => 'Tom &amp; Jerry',
+				'description'         => 'A &amp; B',
+				'additional_imageurl' => [ 'https://shop.test/a.jpg?x=1&amp;y=2' ],
+				'specifications'      => [ 'Υλικό' => 'X &amp; Y' ],
+			]
+		);
+
+		$this->assertSame( 'Tom & Jerry', $node['name'] );
+		$this->assertSame( 'A &amp; B', $node['description'] );
+		$this->assertSame( [ 'https://shop.test/a.jpg?x=1&y=2' ], $node['additional_imageurl'] );
+		$this->assertSame( [ 'Υλικό' => 'X &amp; Y' ], $node['specifications'] );
+	}
+
+	/**
 	 * Kind: logic. The image list and the nested variations are treated the same way.
 	 */
 	public function test_format_node_cleans_image_list_and_nested_variations(): void {
@@ -224,31 +267,6 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. The feed codes map to the reason codes of the contract; an unknown one is node_error.
-	 */
-	public function test_feed_code_table(): void {
-
-		$expected = [
-			'10-1' => 'variation_out_of_stock',
-			'10-2' => 'backorder_excluded',
-			'10-4' => 'variation_excluded_by_filter',
-			'20'   => 'invalid_availability',
-			'60'   => 'availability_hidden',
-			'30'   => 'price_not_positive',
-			'40'   => 'no_image',
-			'50'   => 'no_category',
-			'80-1' => 'no_exportable_variations',
-			'80-2' => 'all_size_variations_skipped',
-			'80-3' => 'variation_data_error',
-			'99'   => 'node_error',
-		];
-
-		foreach ( $expected as $feed_code => $code ) {
-			$this->assertSame( $code, Dicha_Skroutz_Feed_Product_Entry::feed_code_reason( (string) $feed_code )['code'] );
-		}
-	}
-
-	/**
 	 * Kind: logic. An id that is no product, and a variation without a parent, are not found.
 	 */
 	public function test_unknown_id_and_orphan_variation_are_not_found(): void {
@@ -262,6 +280,20 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 			$this->assertInstanceOf( WP_Error::class, $result );
 			$this->assertSame( 'dicha_skroutz_feed_product_not_found', $result->get_error_code() );
 		}
+	}
+
+	/**
+	 * Kind: regression. The 1.0.x text in the last-run option gives no last generation, not 1970.
+	 */
+	public function test_last_generation_is_null_for_the_1_0_x_text(): void {
+
+		Functions\when( 'get_option' )->justReturn( '15/12/2024 10:00:00' );
+		$this->variable_with_group();
+		$this->creator_returns( [ $this->group_node() ] );
+
+		$result = $this->entry()->for_product( 20 );
+
+		$this->assertNull( $result['last_generation'] );
 	}
 
 	/**
@@ -397,7 +429,7 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. Children are primed in chunks of 200, then the unique images above 0 in one batch per 200.
+	 * Kind: logic. The scan window primes the product and the children in chunks of 200, then the unique images above 0 are primed once by image_sizes().
 	 */
 	public function test_children_and_images_are_primed_in_chunks(): void {
 
@@ -410,14 +442,30 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->entry()->for_product( 20 );
 
-		$this->assertCount( 200, $this->primed[0] );
-		$this->assertCount( 50, $this->primed[1] );
-		$this->assertSame( [ 5, 6, 7 ], $this->primed[2] );
-		// The image sizes are read after the priming and prime the same images again (a no-op against a warm cache).
-		$this->assertSame( [ 5, 6, 7 ], $this->primed[3] );
+		$this->assertSame( [ 20 ], $this->primed[0] );
+		$this->assertCount( 200, $this->primed[1] );
+		$this->assertCount( 50, $this->primed[2] );
+		$this->assertSame( [ 5, 7, 6 ], $this->primed[3] );
 		$this->assertCount( 4, $this->primed );
-		// The variation data store reads the shipping class term of each variation: the children are primed with their terms, the images are not.
-		$this->assertSame( [ true, true, false, false ], $this->primed_terms );
+		// The variation data store reads the shipping class term of each variation: the products and children are primed with their terms, the images are not.
+		$this->assertSame( [ true, true, true, false ], $this->primed_terms );
+	}
+
+	/**
+	 * Kind: regression. The images the feed reads through the getters are kept when the stored meta differs.
+	 */
+	public function test_getter_images_are_primed_besides_the_stored_ones(): void {
+
+		$this->add( new WC_Product_Simple( [ 'id' => 7, 'image_id' => 9 ] ) );
+		$this->meta[7] = [
+			'_thumbnail_id'          => '5',
+			'_product_image_gallery' => '',
+		];
+		$this->creator_returns( [] );
+
+		$this->entry()->for_product( 7 );
+
+		$this->assertSame( [ 5, 9 ], end( $this->primed ) );
 	}
 
 	/**

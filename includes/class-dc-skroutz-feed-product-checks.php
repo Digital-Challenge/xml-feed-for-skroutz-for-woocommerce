@@ -7,15 +7,63 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The checks that explain why a product is or is not in the feed (spec 006).
  *
- * They read the stored settings with get_option() and mirror the creator's query, price and availability
- * rules. The creator's verdict decides in or out; these checks only explain it.
+ * They read the creator's options (`Dicha_Skroutz_Feed_Creator::feed_options()`) and mirror the creator's
+ * query, price and availability rules. The creator's verdict decides in or out; these checks only explain it.
  */
 class Dicha_Skroutz_Feed_Product_Checks {
 
 	/**
-	 * The post meta key of the per-product availability value.
+	 * The creator's options.
+	 *
+	 * @var array
 	 */
-	const AVAILABILITY_META_KEY = 'dicha_skroutz_feed_custom_availability';
+	private array $options;
+
+	/**
+	 * The feed type.
+	 *
+	 * @var string
+	 */
+	private string $feed_type;
+
+	/**
+	 * The original attribute slugs, filled on first use.
+	 *
+	 * @var array<string, string>|null
+	 */
+	private ?array $original_slugs = null;
+
+	/**
+	 * @param array  $options   The options of `Dicha_Skroutz_Feed_Creator::feed_options()`.
+	 * @param string $feed_type The feed type.
+	 */
+	public function __construct( array $options, string $feed_type ) {
+
+		$this->options   = $options + [
+			'include_backorders'        => false,
+			'selected_cats'             => [],
+			'cats_incl_mode'            => false,
+			'selected_tags'             => [],
+			'tags_incl_mode'            => false,
+			'global_markup'             => '',
+			'xml_availability'          => false,
+			'size'                      => [],
+			'color'                     => [],
+			'cats_with_no_vars_support' => [],
+		];
+		$this->feed_type = $feed_type;
+	}
+
+	/**
+	 * The checks of a feed type, on the options the feed generation reads.
+	 *
+	 * @param string $feed_type The feed type.
+	 *
+	 * @return self
+	 */
+	public static function for_feed( string $feed_type ): self {
+		return new self( ( new Dicha_Skroutz_Feed_Creator( $feed_type ) )->feed_options(), $feed_type );
+	}
 
 	/**
 	 * The checks of the creator's product query, in order.
@@ -26,7 +74,7 @@ class Dicha_Skroutz_Feed_Product_Checks {
 	 */
 	public function product_checks( WC_Product $product ): array {
 
-		$backorders = wc_string_to_bool( get_option( 'dicha_skroutz_feed_include_backorders' ) );
+		$backorders = wc_string_to_bool( $this->options['include_backorders'] );
 		$stock      = (string) $product->get_stock_status();
 		$allowed    = $backorders ? [ 'instock', 'onbackorder' ] : [ 'instock' ];
 		$visibility = (string) $product->get_catalog_visibility();
@@ -52,16 +100,16 @@ class Dicha_Skroutz_Feed_Product_Checks {
 				'category_filter',
 				(array) $product->get_category_ids(),
 				'product_cat',
-				(array) get_option( 'dicha_skroutz_feed_filter_categories', [] ),
-				wc_string_to_bool( get_option( 'dicha_skroutz_incl_excl_mode_categories' ) ),
+				(array) $this->options['selected_cats'],
+				wc_string_to_bool( $this->options['cats_incl_mode'] ),
 				true
 			),
 			$this->term_filter(
 				'tag_filter',
 				(array) $product->get_tag_ids(),
 				'product_tag',
-				(array) get_option( 'dicha_skroutz_feed_filter_tags', [] ),
-				wc_string_to_bool( get_option( 'dicha_skroutz_incl_excl_mode_tags' ) ),
+				(array) $this->options['selected_tags'],
+				wc_string_to_bool( $this->options['tags_incl_mode'] ),
 				false
 			),
 		];
@@ -77,26 +125,23 @@ class Dicha_Skroutz_Feed_Product_Checks {
 	 */
 	public function variation_checks( WC_Product_Variation $variation, WC_Product_Variable $parent_product ): array {
 
-		$backorders = wc_string_to_bool( get_option( 'dicha_skroutz_feed_include_backorders' ) );
+		$backorders = wc_string_to_bool( $this->options['include_backorders'] );
 		$status     = (string) $variation->get_status();
 		$stock      = (string) $variation->get_stock_status();
 		$allowed    = $backorders ? [ 'instock', 'onbackorder' ] : [ 'instock' ];
-		$empty_any  = [];
 
-		$attributes = array_merge(
-			$this->prefixed_attributes( get_option( 'dicha_skroutz_feed_size', [] ) ),
-			$this->prefixed_attributes( get_option( 'dicha_skroutz_feed_color', [] ) )
-		);
-
-		foreach ( (array) $variation->get_variation_attributes() as $key => $value ) {
-			$slug = 0 === strpos( (string) $key, 'attribute_' ) ? substr( (string) $key, 10 ) : (string) $key;
-
-			if ( '' === (string) $value && in_array( $slug, $attributes, true ) ) {
-				$empty_any[] = $slug;
-			}
+		if ( null === $this->original_slugs ) {
+			$this->original_slugs = Dicha_Skroutz_Feed_Attributes::original_slugs();
 		}
 
-		$excluded = (bool) apply_filters( 'dicha_skroutz_feed_exclude_variation_from_xml', false, $variation, $parent_product, 'skroutz' );
+		$empty_any = Dicha_Skroutz_Feed_Attributes::any_size_or_color(
+			(array) $variation->get_variation_attributes( false ),
+			Dicha_Skroutz_Feed_Attributes::size_attributes_for_product( $parent_product, $this->options, $this->feed_type ),
+			(array) $this->options['color'],
+			$this->original_slugs
+		);
+
+		$excluded = (bool) apply_filters( 'dicha_skroutz_feed_exclude_variation_from_xml', false, $variation, $parent_product, $this->feed_type );
 
 		return [
 			$this->item( 'variation_status', 'publish' === $status, [ 'value' => $status ] ),
@@ -123,8 +168,8 @@ class Dicha_Skroutz_Feed_Product_Checks {
 	 */
 	public function price( WC_Product $product ): array {
 
-		$markup        = get_option( 'dicha_skroutz_feed_global_markup', '' );
-		$skroutz_price = max( 0.0, (float) $product->get_meta( 'dicha_skroutz_feed_price' ) );
+		$markup        = $this->options['global_markup'];
+		$skroutz_price = Dicha_Skroutz_Feed_Product_Fields::skroutz_price( $product );
 		$result        = [
 			'source'        => 'shop_price',
 			'skroutz_price' => null,
@@ -135,7 +180,7 @@ class Dicha_Skroutz_Feed_Product_Checks {
 
 		if ( ! empty( $skroutz_price ) ) {
 			$result['source']        = 'skroutz_price';
-			$result['skroutz_price'] = $this->decimal( $skroutz_price );
+			$result['skroutz_price'] = $this->decimal( (float) $skroutz_price );
 			$computed                = wc_get_price_including_tax( $product, [ 'price' => $skroutz_price ] );
 		}
 		elseif ( ! empty( $markup ) ) {
@@ -165,20 +210,21 @@ class Dicha_Skroutz_Feed_Product_Checks {
 	public function availability( WC_Product $product ): array {
 
 		$source = 'product';
-		$value  = $product->get_meta( self::AVAILABILITY_META_KEY );
+		$key    = Dicha_Skroutz_Feed_Data_Helper::availability_meta_key( $this->feed_type );
+		$value  = $product->get_meta( $key );
 
 		if ( empty( $value ) ) {
 			$source    = 'parent';
 			$parent_id = (int) $product->get_parent_id();
 
 			if ( $parent_id > 0 ) {
-				$value = get_post_meta( $parent_id, self::AVAILABILITY_META_KEY, true );
+				$value = get_post_meta( $parent_id, $key, true );
 			}
 		}
 
 		if ( empty( $value ) ) {
 			$source = 'default_setting';
-			$value  = get_option( 'dicha_skroutz_feed_availability' );
+			$value  = $this->options['xml_availability'];
 		}
 
 		$value   = (string) $value;
@@ -270,27 +316,5 @@ class Dicha_Skroutz_Feed_Product_Checks {
 	 */
 	private function decimal( $amount ): string {
 		return (string) wc_format_decimal( $amount, 2, true );
-	}
-
-	/**
-	 * Prefixes attribute slugs with `pa_`, as the creator does.
-	 *
-	 * @param mixed $slugs The stored attribute slugs.
-	 *
-	 * @return string[]
-	 */
-	private function prefixed_attributes( $slugs ): array {
-
-		$result = [];
-
-		foreach ( (array) $slugs as $slug ) {
-			if ( empty( $slug ) ) {
-				continue;
-			}
-
-			$result[] = 0 === strpos( (string) $slug, 'pa_' ) ? (string) $slug : 'pa_' . $slug;
-		}
-
-		return $result;
 	}
 }

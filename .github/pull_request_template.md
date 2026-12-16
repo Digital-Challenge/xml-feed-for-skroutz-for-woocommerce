@@ -2,8 +2,12 @@
 <!-- 2 to 4 lines, from the admin's or the client's point of view -->
 
 ## Spec / Task
-- Spec: docs/specs/NNN-... (size S: the 5-line spec below)
-- ClickUp: CU-...
+- Spec: docs/specs/NNN-... (size S without a spec file: the 5-line spec below)
+- ClickUp: CU-... (when there is a task)
+
+<!-- Size S only: what is wrong or wanted, what changes, how to check, which tests (or "no tests"). -->
+### Spec (size S, 5 lines)
+-
 
 ## Gates
 - [ ] Security sniffs on changed PHP files (0 errors)
@@ -19,6 +23,8 @@
 - performance-reviewer: PASS / BLOCK / not applicable (reason)
 
 ## Follow-ups (findings that do not block; a human decides)
+<!-- The same lines and IDs as the spec's Follow-ups, e.g. "- [F-UP-004-01] ...".
+     Without a spec file (size S, a review of a human's PR) the ID carries the PR number: [F-UP-P42-01]. -->
 - 
 
 ## Documentation

@@ -5,8 +5,8 @@
  * Each test case extends Dicha_Skroutz_Feed_Test_Case, which sets up and tears down Brain Monkey.
  */
 
-// Dev tools: vendor/, or tools/vendor/ when the plugin commits a runtime vendor/ (pattern DCP-010).
-// In that case both load; the root vendor/ goes last so its runtime packages win.
+// Dev tools from tools/vendor/ (pattern DCP-010); the plugin's runtime vendor/, when it has one, loads
+// last so its runtime packages win.
 foreach ( [ '/tools/vendor/autoload.php', '/vendor/autoload.php' ] as $dc_autoload ) {
 	if ( file_exists( dirname( __DIR__ ) . $dc_autoload ) ) {
 		require_once dirname( __DIR__ ) . $dc_autoload;
@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
 	define( 'WPINC', 'wp-includes' );
 }
 
-// The plugin constants as the main file defines them (the main file is not loaded in unit tests).
+// The plugin constants (pattern DCP-012): the main file is not loaded in unit tests.
 $dc_plugin_root = dirname( __DIR__ );
 $dc_constants   = [
 	'DICHA_SKROUTZ_FEED_VERSION'     => '0.0.0-test',
@@ -37,3 +37,40 @@ foreach ( $dc_constants as $dc_name => $dc_value ) {
 }
 
 require_once __DIR__ . '/class-test-case.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-xml-text.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-shortcode-text.php';
+require_once dirname( __DIR__ ) . '/admin/class-dc-skroutz-feed-product-fields.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-file-name.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-last-run.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-feed-codes.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-attributes.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-brands.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-log.php';
+
+// One WP_Error stand-in for every test (the unit tests do not load WordPress), so the first test file to run does not decide which getters exist.
+if ( ! class_exists( 'WP_Error', false ) ) {
+	class WP_Error {
+
+		public $code;
+		public $message;
+		public $data;
+
+		public function __construct( $code = '', $message = '', $data = '' ) {
+			$this->code    = $code;
+			$this->message = $message;
+			$this->data    = $data;
+		}
+
+		public function get_error_code() {
+			return $this->code;
+		}
+
+		public function get_error_message() {
+			return $this->message;
+		}
+
+		public function get_error_data() {
+			return $this->data;
+		}
+	}
+}

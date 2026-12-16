@@ -12,8 +12,9 @@
  * plugin that ships an older copy of this file can change how the page looks, never what an
  * assistant may do.
  *
- * Guarded with `class_exists` so the first-loaded DC plugin owns it. Own text domain
- * `dc-ai-assistant`, loaded from the `languages/` folder next to this file.
+ * Guarded with `class_exists` so the first-loaded DC plugin owns it. This copy uses the text
+ * domain of the plugin it ships in (wordpress.org translations load just in time since
+ * WordPress 6.7; kit issue #27), so it loads no translation file of its own.
  *
  * Make sure a copy of this file with the same version is shipped with every DC plugin that has AI abilities.
  *
@@ -34,7 +35,7 @@ if ( ! class_exists( 'DC_AI_Assistant' ) ) {
 		const MENU_SLUG     = 'dc-ai-assistant';
 		const PARENT_SLUG   = 'digital_challenge_plugins';
 		const REGISTER_HOOK = 'dc_register_ai_assistant';
-		const TEXT_DOMAIN   = 'dc-ai-assistant';
+		const TEXT_DOMAIN   = 'xml-feed-for-skroutz-for-woocommerce';
 		const VERSION       = '1.0.0';
 		const MENU_ICON     = 'data:image/svg+xml;base64,PHN2ZyBpZD0iZGNfbG9nb19zdmciIGRhdGEtbmFtZT0iZGNfbG9nb19zdmciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjQwMCIgaGVpZ2h0PSI0MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCI+PHBhdGggZmlsbD0iI2E3YWFhZCIgZD0iTTIwNy40IDQuNjQ5Yy0zOS41MDMgNC4wMTMtNzAuNTI5IDE3LjQyMy0xMDQuMjk1IDQ1LjA3Ni0xLjcwMiAxLjM5NS0xMS4xNTIgOC4yMjktMjEgMTUuMTg3TDQ4LjYgODguNjA1bC0yNS4zNzUgMTcuOTE4QzkuNzE3IDExNi4wMjYgOS4wOTQgMTE2LjY4IDEwLjY1OSAxMTkuNzJjLjM2Mi43MDQgNy4wODggMTAuMzcgMTQuOTQ2IDIxLjQ4QzQzLjA0NyAxNjUuODU5IDQxLjQ0OSAxNjMuMDEyIDQxLjIgMTY5Yy0uMzk0IDkuNDU5LS4yIDMwLjMzMi4zMjEgMzQuNkM1MC4yNzcgMjc1LjI1MyA5OS4wNSAzMzEuOTgxIDE2Ny40IDM1MC4wMDdjMi42NC42OTYgNS41MiAxLjY4MyA2LjQgMi4xOTQgMS45MjMgMS4xMTUgMS4xMjQuMDUxIDE4LjQzMyAyNC41NTEgMTQuMTU4IDIwLjA0MSAxNS4wMjkgMjEuMTIgMTYuNyAyMC43MDEuNTE2LS4xMyAxMy43MDItOS4yNjYgMjkuMzAyLTIwLjMwM2w2Ni4xNjUtNDYuMzM5YzU3LjkzOC0zNS4wMiA4OS4yODEtODcuNDI3IDg5LjM1Ny0xNDkuNDExLjA0Ni0zNy44NTYtOC44NjUtNjguNTk0LTI4LjI5Ny05Ny42LTMxLjMzNC00Ni43NzMtNjguNzY2LTcwLjMxNS0xMjQuNDM4LTc4LjI2Mi01LjM5NS0uNzctMjguNzIxLTEuMzg3LTMzLjYyMi0uODg5bTIxIDIyLjE2MWMxNy41MjkgMS4yMTMgNDMuNjk4IDcuNjgyIDQ4LjEgMTEuODg4IDEuODEgMS43MyAxLjYyMiAyLjQwOS03LjE1MSAyNS44NTMtMTEuMTI4IDI5LjczNC05LjU5NSAyNy40NTYtMTYuOTc5IDI1LjIzNS0zMy4wMzItOS45MzktNjAuMzQ3LTYuNTctODYuMDgyIDEwLjYxNy00MC42MjkgMjcuMTM0LTUzLjYzOCA3My45NzEtMzIuNTE4IDExNy4wODEgMjguMTI3IDU3LjQxMyA4OC41MzcgNzUuMTA2IDEzOC42MyA0MC42MDEgMjYuNzA2LTE4LjM5NSAzOS42My00Mi4zMyA0Mi4xNDItNzguMDQ1LjY0My05LjEzNC41NzctOS4wMzcgNi4zMzUtOS4zOSA4Ljc2Mi0uNTM4IDQ3LjMzNy0uNzE4IDQ4LjQxNy0uMjI2IDIuMDA4LjkxNiAyLjMwNiAyLjMyIDIuMzA2IDEwLjg4IDAgNTIuODY3LTI3Ljk4NCA5OS41MjQtNzcuNzEgMTI5LjU2My0zNy4wNTMgMjIuMzgzLTg0Ljc5MiAyOC41MDktMTI1LjY5IDE2LjEyOS0zNC4wNzktMTAuMzE2LTYwLjAyMS0yOS44ODUtODAuODYzLTYwLjk5Ni0yOC41NzEtNDIuNjQ4LTMyLjIzMi05Ni44NDMtOS44NDktMTQ1LjggMjYuMjY4LTU3LjQ1NCA5MS4wMzktOTcuNTM2IDE1MC45MTItOTMuMzltLTEuNDU0IDgxLjAyOWMzMy45NTQgNS4zNzEgNjUuMDg0IDQ2LjMxOSA2MS44ODMgODEuNC0yLjE1IDIzLjU1OS0xMy4zMTkgNDEuMDczLTM0LjEzMiA1My41MjMtNi45NTMgNC4xNTktMTYuNTIgOC4wMzgtMTkuODI1IDguMDM4LTIuODA0IDAtLjM4NCAzLjE1NS0zMy4yODctNDMuNGwtMzcuOTA4LTUzLjZjLTguNDk5LTEyLjAwOS04LjQwNC0xMS4zODktMi44MjItMTguNDU1IDExLjMxNS0xNC4zMjUgMjkuNDMzLTI1LjIwNSA0NS44MzktMjcuNTI1IDguMDAxLTEuMTMxIDEzLjAxLTEuMTI2IDIwLjI1Mi4wMTkiLz48L3N2Zz4=';
 
@@ -57,31 +58,8 @@ if ( ! class_exists( 'DC_AI_Assistant' ) ) {
 
 			self::$booted = true;
 
-			if ( did_action( 'init' ) ) {
-				self::load_textdomain();
-			}
-			else {
-				add_action( 'init', [ __CLASS__, 'load_textdomain' ] );
-			}
-
 			// Priority 99: after the plugins' own pages (10), before DC Licenses (100), which then finds the top-level menu.
 			add_action( 'admin_menu', [ __CLASS__, 'register_menu' ], 99 );
-		}
-
-
-		/**
-		 * Loads the `dc-ai-assistant` translations from the languages folder next to this file.
-		 */
-		public static function load_textdomain(): void {
-
-			if ( is_textdomain_loaded( self::TEXT_DOMAIN ) ) {
-				return;
-			}
-
-			load_textdomain(
-				self::TEXT_DOMAIN,
-				__DIR__ . '/languages/' . self::TEXT_DOMAIN . '-' . determine_locale() . '.mo'
-			);
 		}
 
 
@@ -112,8 +90,8 @@ if ( ! class_exists( 'DC_AI_Assistant' ) ) {
 
 			add_submenu_page(
 				self::PARENT_SLUG,
-				esc_html__( 'AI assistant (MCP)', 'dc-ai-assistant' ),
-				esc_html__( 'AI assistant', 'dc-ai-assistant' ),
+				esc_html__( 'AI assistant (MCP)', 'xml-feed-for-skroutz-for-woocommerce' ),
+				esc_html__( 'AI assistant', 'xml-feed-for-skroutz-for-woocommerce' ),
 				'manage_options',
 				self::MENU_SLUG,
 				[ __CLASS__, 'render_page' ],
@@ -176,19 +154,19 @@ if ( ! class_exists( 'DC_AI_Assistant' ) ) {
 		public static function render_page(): void {
 
 			if ( ! current_user_can( 'manage_options' ) ) {
-				wp_die( esc_html__( 'You do not have permission to access this page.', 'dc-ai-assistant' ) );
+				wp_die( esc_html__( 'You do not have permission to access this page.', 'xml-feed-for-skroutz-for-woocommerce' ) );
 			}
 
 			$plugins = self::get_registered_plugins();
 			?>
 			<div class="wrap">
-				<h1><?php esc_html_e( 'AI assistant (MCP)', 'dc-ai-assistant' ); ?></h1>
+				<h1><?php esc_html_e( 'AI assistant (MCP)', 'xml-feed-for-skroutz-for-woocommerce' ); ?></h1>
 				<p class="description">
-					<?php esc_html_e( 'What an AI assistant (for example the Digital Challenge support assistant over MCP) may do in each Digital Challenge plugin. Each plugin has its own setting and its own Save button. Every change of a plugin setting is kept in that plugin\'s change log.', 'dc-ai-assistant' ); ?>
+					<?php esc_html_e( 'What an AI assistant (for example the Digital Challenge support assistant over MCP) may do in each Digital Challenge plugin. Each plugin has its own setting and its own Save button. Every change of a plugin setting is kept in that plugin\'s change log.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 				</p>
 				<?php settings_errors(); ?>
 				<?php if ( empty( $plugins ) ) : ?>
-					<p><?php esc_html_e( 'No Digital Challenge plugin with AI abilities is active.', 'dc-ai-assistant' ); ?></p>
+					<p><?php esc_html_e( 'No Digital Challenge plugin with AI abilities is active.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></p>
 				<?php else : ?>
 					<?php foreach ( $plugins as $plugin ) : ?>
 						<h2><?php echo esc_html( $plugin['plugin'] ); ?></h2>
@@ -197,12 +175,12 @@ if ( ! class_exists( 'DC_AI_Assistant' ) ) {
 							<table class="form-table" role="presentation">
 								<tbody>
 									<tr>
-										<th scope="row"><?php esc_html_e( 'Access', 'dc-ai-assistant' ); ?></th>
+										<th scope="row"><?php esc_html_e( 'Access', 'xml-feed-for-skroutz-for-woocommerce' ); ?></th>
 										<td><?php call_user_func( $plugin['render'] ); ?></td>
 									</tr>
 								</tbody>
 							</table>
-							<?php submit_button( __( 'Save', 'dc-ai-assistant' ), 'primary', 'submit_' . sanitize_key( $plugin['option_group'] ) ); ?>
+							<?php submit_button( __( 'Save', 'xml-feed-for-skroutz-for-woocommerce' ), 'primary', 'submit_' . sanitize_key( $plugin['option_group'] ) ); ?>
 						</form>
 						<hr>
 					<?php endforeach; ?>

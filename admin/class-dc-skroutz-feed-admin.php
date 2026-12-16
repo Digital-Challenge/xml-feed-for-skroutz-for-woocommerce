@@ -86,7 +86,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( $is_settings_page ) {
 
-			wp_enqueue_script( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/js/dc-skroutz-feed-admin.js', [ 'jquery', 'selectWoo' ], $assets_version, [ 'strategy' => 'defer' ] );
+			wp_enqueue_script( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/js/dc-skroutz-feed-admin.js', [ 'jquery', 'selectWoo', 'wc-enhanced-select', 'wp-a11y' ], $assets_version, [ 'strategy' => 'defer' ] );
 		}
 		elseif ( $is_products_admin_list ) {
 

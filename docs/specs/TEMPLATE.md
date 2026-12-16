@@ -1,6 +1,6 @@
 # Spec NNN: Title
 
-Status: draft | approved | done · Size: S | M | L · Depends on: · Branch: feature/NNN-short-name
+Status: draft | approved | done · Size: S | M | L · Depends on: · Branch: <type>/NNN-short-name
 
 ## Goal
 One paragraph: what changes for the client or the admin when this is done.
@@ -19,6 +19,11 @@ The public classes and methods that will exist when this is done, with file and 
 `includes/class-<slug>-<thing>.php` → `<Prefix>_<Thing>::method( type $arg ): type`, and what it
 returns or stores. Also options, tables, hooks and Action Scheduler actions by name. Tests are
 written against these, and the code implements them exactly as written.
+For a method that returns an array, and for what is stored or sent to a third party, one example
+of the result and a line per field: what it means, its unit, when it is empty or null. E.g.
+`{ "sent": 12, "failed": 1, "next_cursor": 430 }`: `sent` orders the API accepted in this batch,
+`failed` orders it refused (logged, retried next run), `next_cursor` the last order id read, `null`
+when the run is complete. The code's docblock carries the same shape as `@return array{...}`.
 
 ## Tests
 Only the four kinds of `docs/standards/testing.md` get a test: `logic` (money, stock, orders, what
@@ -55,13 +60,15 @@ covers, the files it touches and the test classes of the "Tests" table by name (
 ## Performance budget
 Target scale (products, variations, terms, attribute values, orders per day), the most expensive
 operation and its cost (queries per batch, memory and time per job, API calls per item, total time
-of a full sync). "Not applicable" only with a reason.
+of a full sync). Memory as the growth over the boot of the same process (performance.md → Jobs,
+memory, time), never as an absolute number. "Not applicable" only with a reason.
 
 ## Security notes
 Which endpoints, forms and webhooks are added, who can reach them, which secrets.
 
 ## AI abilities (MCP)
-The five common abilities exist in every plugin (pattern DCP-020) and keep their contract. Here:
+The common abilities of pattern DCP-020 that apply to the plugin (`get-status` and
+`get-last-errors` always, the settings ones when it has settings) keep their contract. Here:
 the new checks of `get-status` and areas of `get-last-errors`, the new entries of the settings
 registry (with `secret` and whether an assistant may change them, `agent`), and the custom
 abilities of this feature: per ability its name, what it reads or changes, input, output,
@@ -70,7 +77,11 @@ to read the state of the feature, through a common or a custom ability. "None" o
 
 ## Browser check
 Which screens and actions the browser-qa agent checks on the local site after the implementation,
-and what must be visible. "Not needed" when the change has no screen.
+and what must be visible. "Not needed" when the change has no screen. Preconditions the human
+sets first (an AI access level above the site's current one, `off` after install: no agent raises
+it; a dummy webhook secret or a mock); steps that lower the level come last. Without test
+credentials for a service: outgoing calls are in the tests (fixtures), an incoming webhook is one
+crafted, signed request to the local site's route, written in the step.
 
 ## Open questions
 
@@ -78,3 +89,10 @@ and what must be visible. "Not needed" when the change has no screen.
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor
 writes them, a human decides: fix now, new task, or reject. The requirements above never change
 because of a review.
+
+Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named exactly. When
+one is fixed or rejected, its line is removed and its ID is never used again: the `Next:` line
+only goes up.
+
+Next: [F-UP-NNN-01]
+<!-- - [F-UP-NNN-01] MINOR, code-reviewer, `includes/class-x.php:42`: what, and why it can wait -->

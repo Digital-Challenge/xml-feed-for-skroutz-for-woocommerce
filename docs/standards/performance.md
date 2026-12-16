@@ -31,6 +31,12 @@ reviewer finds nothing new.
 - Release objects per item, keep id lists instead of arrays of full objects, clear the runtime
   cache between chunks in long loops.
 - Chunks are idempotent: a retried or duplicated action does not double the work.
+- Memory in a budget, a criterion or a benchmark is the growth over the boot of the same process:
+  `memory_get_usage()` right after WordPress has loaded (start of the WP-CLI command or of the
+  action; on PHP 8.2+ also `memory_reset_peak_usage()` there), `memory_get_peak_usage()` at the
+  end, and the difference is what the budget limits. An absolute number measures the site more than the
+  code (a WordPress site with WooCommerce takes about 60 to 120 MB just to boot, depending on its
+  other plugins), so the same code would pass on one site and fail on another.
 - Unique actions (`as_has_scheduled_action` or the `unique` argument), small args (ids and
   cursor, never payloads), one group per plugin, one batched action instead of thousands of
   single-item actions.

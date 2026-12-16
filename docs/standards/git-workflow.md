@@ -7,9 +7,15 @@ Applies to every repo in `github.com/Digital-Challenge`, humans and agents alike
 - New plugin repos are created in the org, **private**, slug starting with `dc-`, words joined
   with dashes (`dc-custom-admin`, not `dc_custom_admin`). The slug is also the plugin folder,
   the base file name and the text domain, so choose it once.
-- Default branch: `main` for new repos. Existing repos on `master` (dc-custom-admin, dc-timologia,
-  dc-rma-request, dc-eurobank-payment-gateway, bridge-4-erp) keep it; AGENTS.md names the
-  branch, and below "`<base>`" means that branch. Required root files: `.gitignore`,
+- Two long-lived branches (pattern DCP-023), both named in AGENTS.md:
+  - `dev`, the **work branch** and the GitHub default branch: every branch starts from it and every
+    PR goes to it. Below, "`<base>`" means `dev`.
+  - The **release branch**: `main`, or `master` in the repos that have it (dc-custom-admin,
+    dc-timologia, dc-rma-request, dc-eurobank-payment-gateway, bridge-4-erp). It holds what is
+    released or about to be: only the owner merges `dev` into it. Below, "`<release>`".
+  - A repo not yet on DCP-023 has no `dev`: there `<base>` is its release branch until
+    `/dc-dev-team:repo-update` moves it.
+- Required root files: `.gitignore`,
   `.editorconfig`, `.aiignore`, `.distignore`, `LICENSE.txt` (GPLv2), `README.txt`, `index.php`,
   `AGENTS.md`, `CLAUDE.md`,
   `.github/workflows/release.yml` (calls `Digital-Challenge/dc-plugin-release-workflows`),
@@ -20,10 +26,15 @@ Applies to every repo in `github.com/Digital-Challenge`, humans and agents alike
 ## Branches
 
 - Always branch from a freshly pulled `<base>`:
-  `git switch <base> && git pull --ff-only && git switch -c <type>/<CU-id>-<slug>`
-- Types: `feature/`, `fix/`, `chore/`, `docs/`, `hotfix/` (hotfix only with a human's go).
-- Put the ClickUp task id (`CU-xxxx`) in the branch name when one exists, so the ClickUp
-  GitHub integration links branch, commits and PR to the task.
+  `git switch <base> && git pull --ff-only && git switch -c <type>/<NNN>-<short-name>`
+- `<type>`: `feature`, `fix`, `chore`, `docs`, `hotfix`. A hotfix (only with a human's go) is the
+  one branch that starts from `<release>`: its PR goes to `<release>`, and after the release the
+  owner merges `<release>` back into `dev` (merge commit), so the next release keeps the fix.
+- `<NNN>`: the number of the spec in `docs/specs/` (e.g. `feature/004-order-pull`). Work without
+  a spec file (a size S change, a chore) has no number: `<type>/<short-name>`, e.g.
+  `fix/feed-price-rounding`.
+- The ClickUp task id (`CU-xxxx`), when there is one, goes in the PR body (`ClickUp: CU-xxxx`),
+  not in the branch name: the ClickUp GitHub integration links the PR to the task from there.
 - One task per branch. Rebase on `<base>` before opening the PR if it moved
   (`git fetch origin && git rebase origin/<base>`); never rebase a branch someone else pushed to.
 
@@ -44,8 +55,11 @@ Applies to every repo in `github.com/Digital-Challenge`, humans and agents alike
   code-reviewer and security-reviewer verdicts and the manual QA steps.
 - Draft PR while work is ongoing (`gh pr create --draft`), ready for review when gates are green.
 - Review: code-reviewer + security-reviewer agents, then a human reviewer (Thodoris or Stefanos
-  for code, PM for scope). The human merges with **Squash and merge**, except in the one case
-  below.
+  for code, PM for scope). The human merges into `dev` with **Squash and merge**, except in the
+  one case below (Agent merge).
+- `dev` → `<release>`: only the owner opens and merges it, with **Create a merge commit**, never
+  squash. A squash gives `<release>` a commit that `dev` does not have, so the next `dev` →
+  `<release>` PR shows old changes again and conflicts.
 - Every verdict comment carries one machine-readable line per reviewer, for the exact head
   commit it reviewed:
   `<!-- dc-verdict reviewer=code-reviewer verdict=PASS sha=<full head sha> -->` (same for
@@ -55,14 +69,18 @@ Applies to every repo in `github.com/Digital-Challenge`, humans and agents alike
   data, scheduled jobs, external API paging or save hooks, and on the code when the spec has a
   "Performance budget".
 
-## Reviews (decided 2026-11-17, from the cost review of dc-trndyl-sync and dc-temu-sync)
+## Reviews (decided, from the cost review of dc-trndyl-sync and dc-temu-sync)
 
 - At most **2 review rounds** per PR. Round 1 reviews the whole branch. Round 2 exists only if
   round 1 had a BLOCK: only the reviewer that blocked runs again, and it reads only the commits
   since its round 1 verdict and checks its own blockers. A BLOCK in round 2 goes to a human.
+- One exception after a PASS: when browser QA failed and the implementer fixed it (no review
+  BLOCK), code-reviewer and security-reviewer re-check only that fix, in delta mode, so every line
+  of code is reviewed. A BLOCK there goes to a human; it is not a third round.
 - A PASS ends the reviews, whatever else the report lists. Findings that do not block (major,
-  medium, minor, low) are written to the spec's "Follow-ups" and to the PR body. A human
-  decides: fix now, new task, or reject. Agents do not start a round to clear them.
+  medium, minor, low) are written to the spec's "Follow-ups" and to the PR body, each with its ID
+  (`[F-UP-004-01]`, spec template → Follow-ups), so a human can name it exactly. A human
+  decides: fix now, new task, or reject; a fixed or rejected one is removed, its ID never reused. Agents do not start a round to clear them.
 - Review findings never become new numbered requirements in the spec. A fix after a BLOCK is
   done by the implementer, who writes the regression test together with the fix.
 - A verdict stays valid when the only commits after it change `docs/qa/`, `docs/specs/`, `docs/runs/`, `docs/decisions.md`, the three guides (`docs/user-guide.md`, `docs/support-agent.md`, `docs/developer.md`), `docs/images/` or `README.txt` (QA checklist,
@@ -71,7 +89,7 @@ Applies to every repo in `github.com/Digital-Challenge`, humans and agents alike
 - The human QA on the local or staging site starts after round 1, not after the last round:
   real data finds what reviews cannot.
 
-## Agent merge (decided 2026-10-09)
+## Agent merge (decided)
 
 An agent may merge a PR only through `hooks/scripts/merge-gate.sh <pr>` of the dc-dev-team
 plugin; a direct `gh pr merge` stays blocked. The script merges (squash, delete branch,
@@ -91,26 +109,36 @@ human merges:
   when everything committed after it is only `docs/qa/`, `docs/specs/`, `docs/runs/`, `docs/decisions.md`, the three guides (`docs/user-guide.md`, `docs/support-agent.md`, `docs/developer.md`), `docs/images/` or `README.txt`; if a
   performance-reviewer verdict exists on the PR, the same holds for it;
 - gates green: re-run by the script, unless the quality gate recorded a full green run on the head
-  commit or on an earlier one with only the paths above changed after it (`.git/dc-gate-green`)
+  commit or on an earlier one with only the paths above changed after it (`dc-gate-green` in the
+  git folder)
   (security sniffs, PHPStan, PHPUnit), PR open, not draft,
-  mergeable, against the default branch; changed specs are `Status: approved (...)`.
+  mergeable, against `<base>`: `dev`, never `<release>`, in a repo on DCP-023 (in a repo not yet
+  on it `<base>` is still the release branch); changed specs are `Status: approved (...)`.
 Merging never releases: version bump and "Release plugin" remain human.
 - After merge: delete the branch. Release (version bump + "Release plugin" action) is a separate
   human decision.
 
 ## Releases
 
-- A release is one commit on a `chore/release-<version>` branch, through a PR like any change:
-  bump the three version places (header `Version:`, `<PREFIX>_VERSION` constant, README.txt
-  `Version:`), turn the changelog heading into `= <version> [YYYY-MM-DD] =`, update "Tested up
-  to" / "WC tested up to". Commit message: `chore(release): <version>`.
-- After merge, a human runs the "Release plugin" action with the same version. It must match the
-  `Version:` header.
+- A release is one commit on a `chore/release-<version>` branch from `dev`, through a PR into
+  `dev` like any change: bump the three version places (header `Version:`, `<PREFIX>_VERSION`
+  constant, README.txt `Version:`, or `Stable tag:` in a wordpress.org plugin), turn the changelog
+  heading into `= <version> [YYYY-MM-DD] =`, update "Tested up to" / "WC tested up to". Commit
+  message: `chore(release): <version>`.
+- Then the owner merges `dev` into `<release>` (PR `dev` → `<release>`, merge commit) and runs the
+  "Release plugin" action from `<release>` with the same version. It must match the `Version:`
+  header; started from any other branch the action stops (pattern DCP-006).
+- A hotfix release ships from `<release>` without what waits in `dev`: the `chore(release)` commit
+  goes on the hotfix branch itself (or on a branch from `<release>`), its PR goes to `<release>`,
+  the owner merges it and runs "Release plugin", then merges `<release>` back into `dev` (merge
+  commit). An agent opens a hotfix PR only when a human asked for the hotfix; merging it is
+  always the owner's.
 
 ## Protection
 
-GitHub Free does not offer branch protection for private repos, so `main` is protected on the
-client side: the dc-dev-team plugin hooks block commits on `main`/`master`, pushes to them, force
-pushes, destructive resets/cleans, `gh pr merge` (except via merge-gate), approvals, releases, workflow runs and GitHub
-MCP write tools for agents. If the org moves to GitHub Team, add a ruleset
-requiring PRs and one approval on the default branch, so the rule holds for humans too.
+GitHub Free does not offer branch protection for private repos, so `dev` and `<release>` are protected on the
+client side: the dc-dev-team plugin hooks block commits on `dev`, `main` and `master`, pushes to them, force
+pushes, destructive resets/cleans, `gh pr merge` (except via merge-gate), approvals, releases and
+workflow runs (also through `gh api`), and the GitHub MCP tools that merge, approve, push or change
+files and repos (creating and updating a PR and commenting stay open). If the org moves to GitHub Team, add a ruleset
+requiring PRs and one approval on `dev` and `<release>`, so the rule holds for humans too.

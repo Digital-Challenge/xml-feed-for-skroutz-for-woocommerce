@@ -1,5 +1,7 @@
 <wpml-config>
     <custom-fields>
         <custom-field action="copy" label="Skroutz XML Feed Availability">dicha_skroutz_feed_custom_availability</custom-field>
+        <custom-field action="copy" label="Skroutz XML Feed Outlet">dicha_skroutz_feed_is_outlet</custom-field>
+        <custom-field action="copy" label="Skroutz XML Feed Expiration Date">dicha_skroutz_feed_expiry_date</custom-field>
     </custom-fields>
 </wpml-config>

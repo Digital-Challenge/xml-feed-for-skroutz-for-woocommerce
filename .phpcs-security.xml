@@ -7,6 +7,9 @@
 	<exclude-pattern>/tests/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/dc-update/*</exclude-pattern>
+	<!-- Third-party code we never edit (coding-style.md) and the dev tools -->
+	<exclude-pattern>/lib/*</exclude-pattern>
+	<exclude-pattern>/tools/*</exclude-pattern>
 	<arg name="extensions" value="php"/>
 	<arg value="sp"/>
 	<!-- Warnings are shown (reviewer reads them) but only errors block the gate -->
@@ -19,14 +22,44 @@
 	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
 	<rule ref="WordPress.DB.RestrictedFunctions"/>
 	<rule ref="WordPress.DB.RestrictedClasses"/>
-	<!-- eval, create_function, serialize of user data, etc. -->
+	<!-- create_function -->
 	<rule ref="WordPress.PHP.RestrictedPHPFunctions"/>
+	<!-- eval(), extract() and the backtick operator: never (security.md → Rules) -->
+	<rule ref="Squiz.PHP.Eval.Discouraged">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DontExtract"/>
+	<rule ref="Generic.PHP.BacktickOperator"/>
+	<!-- serialize, system calls, obfuscation, runtime configuration: warnings for the reviewer -->
 	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
 		<properties>
 			<property name="exclude" type="array">
 				<element value="urlencode"/>
 			</property>
 		</properties>
+	</rule>
+	<!-- ...except unserialize() and shell calls, which block (security.md → Rules). A justified
+	     exception needs a phpcs:ignore with its reason, which the security reviewer checks. -->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_passthru">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_shell_exec">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_system">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_popen">
+		<type>error</type>
 	</rule>
 	<rule ref="WordPress.PHP.DevelopmentFunctions"/>
 	<rule ref="WordPress.WP.AlternativeFunctions">

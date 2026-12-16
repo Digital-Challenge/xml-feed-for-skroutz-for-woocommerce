@@ -24,7 +24,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 	const MAX_VARIATIONS_PER_NODE = 200;
 	const MAX_SKIPPED             = 50;
 	const MAX_DESCRIPTION         = 1000;
-	const PRIME_CHUNK             = 200;
 
 	/**
 	 * The creator that builds the entry, or null to create one for the feed type "skroutz".
@@ -83,7 +82,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			'truncated'             => false,
 			'feed_type'             => 'skroutz',
 			'computed_at'           => gmdate( 'c' ),
-			'last_generation'       => $this->last_generation(),
+			'last_generation'       => Dicha_Skroutz_Feed_Last_Run::iso(),
 		];
 
 		if ( ! in_array( $root->get_type(), [ 'simple', 'variable' ], true ) ) {
@@ -106,7 +105,9 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			return $unavailable;
 		}
 
-		$image_ids   = $this->prime_caches( $root, $children );
+		$image_ids   = ( new Dicha_Skroutz_Feed_Scan_Window() )->prime( [ (int) $root->get_id() ], $children );
+		$image_ids   = array_merge( $image_ids, [ (int) $root->get_image_id() ], array_map( 'intval', (array) $root->get_gallery_image_ids() ) );
+		$image_ids   = array_values( array_unique( array_filter( $image_ids, fn( $id ) => $id > 0 ) ) );
 		$image_sizes = Dicha_Skroutz_Feed_Node_Warnings::image_sizes( $image_ids );
 
 		$creator = $this->creator ? $this->creator : new Dicha_Skroutz_Feed_Creator( 'skroutz' );
@@ -177,7 +178,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			}
 
 			if ( 'additional_imageurl' === $key && is_array( $value ) ) {
-				$images = array_values( array_filter( array_map( [ __CLASS__, 'clean' ], $value ), fn( $image ) => '' !== $image ) );
+				$images = array_values( array_filter( array_map( fn( $image ) => self::clean( $image, 'additional_imageurl' ), $value ), fn( $image ) => '' !== $image ) );
 
 				if ( [] !== $images ) {
 					$out[ $key ] = $images;
@@ -189,6 +190,22 @@ class Dicha_Skroutz_Feed_Product_Entry {
 					array_values( $value )
 				);
 			}
+			elseif ( 'specifications' === $key && is_array( $value ) ) {
+				$formatted = [];
+
+				foreach ( $value as $name => $spec ) {
+					$spec_name  = self::clean( $name );
+					$spec_value = self::clean( $spec );
+
+					if ( '' !== $spec_name && '' !== $spec_value ) {
+						$formatted[ $spec_name ] = $spec_value;
+					}
+				}
+
+				if ( [] !== $formatted ) {
+					$out[ $key ] = $formatted;
+				}
+			}
 			elseif ( is_array( $value ) ) {
 				$formatted = self::format_node( $value );
 
@@ -197,7 +214,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 				}
 			}
 			else {
-				$text = self::clean( $value );
+				$text = self::clean( $value, (string) $key );
 
 				if ( '' === $text ) {
 					continue;
@@ -218,56 +235,20 @@ class Dicha_Skroutz_Feed_Product_Entry {
 
 
 	/**
-	 * Returns the reason code and the English message of a feed code of the creator (requirement 7).
+	 * The text of one value as the feed writes it: string, control characters to spaces, trimmed, entities decoded.
 	 *
-	 * @param string $feed_code The WP_Error code of the creator or the data helper, e.g. "40" or "10-1".
-	 *
-	 * @return array [ 'code' => string, 'message' => string ]; the code is "node_error" with an empty message for an unknown feed code.
-	 */
-	public static function feed_code_reason( string $feed_code ): array {
-
-		$table = [
-			'10-1' => [ 'variation_out_of_stock', 'The variation is out of stock.' ],
-			'10-2' => [ 'backorder_excluded', 'The product is on backorder and the settings leave backorder products out of the feed.' ],
-			'10-4' => [ 'variation_excluded_by_filter', 'A filter (dicha_skroutz_feed_exclude_variation_from_xml) excluded the variation.' ],
-			'20'   => [ 'invalid_availability', 'The availability value is not one of the values Skroutz accepts.' ],
-			'60'   => [ 'availability_hidden', 'The availability is set to "hide from XML".' ],
-			'30'   => [ 'price_not_positive', 'The price must be greater than 0.' ],
-			'40'   => [ 'no_image', 'The product has no image.' ],
-			'50'   => [ 'no_category', 'The product has no category.' ],
-			'80-1' => [ 'no_exportable_variations', 'Every variation has an "Any" size or colour, so none can be written.' ],
-			'80-2' => [ 'all_size_variations_skipped', 'Every size variation has an error or is hidden from the XML.' ],
-			'80-3' => [ 'variation_data_error', 'The variation data has critical errors.' ],
-		];
-
-		if ( isset( $table[ $feed_code ] ) ) {
-			return [
-				'code'    => $table[ $feed_code ][0],
-				'message' => $table[ $feed_code ][1],
-			];
-		}
-
-		return [
-			'code'    => 'node_error',
-			'message' => '',
-		];
-	}
-
-
-	/**
-	 * Cleans one value: string, control characters to spaces, trimmed.
-	 *
-	 * @param mixed $value The value.
+	 * @param mixed       $value     The value.
+	 * @param string|null $node_name The node key of the value, or null for a name or value that is only cleaned.
 	 *
 	 * @return string
 	 */
-	private static function clean( $value ): string {
+	private static function clean( $value, ?string $node_name = null ): string {
 
 		if ( null === $value || is_array( $value ) || $value instanceof WP_Error ) {
 			return '';
 		}
 
-		return trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', ' ', (string) $value ) );
+		return null === $node_name ? Dicha_Skroutz_Feed_Xml_Text::clean( $value ) : Dicha_Skroutz_Feed_Xml_Text::as_written( $node_name, $value );
 	}
 
 
@@ -317,7 +298,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			}
 
 			$feed_code = (string) $error->get_error_code();
-			$reason    = self::feed_code_reason( $feed_code );
+			$reason    = Dicha_Skroutz_Feed_Feed_Codes::reason( $feed_code );
 
 			$errors[] = [
 				'feed_code' => $feed_code,
@@ -331,49 +312,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			'name'   => (string) ( $item['name'] ?? '' ),
 			'errors' => $errors,
 		];
-	}
-
-
-	/**
-	 * Loads the children and the images of the product into the caches in chunks, so that the build reads them without a query each.
-	 *
-	 * @param WC_Product $root     The simple product or the parent.
-	 * @param int[]      $children The ids of the variations.
-	 *
-	 * @return int[] The ids of the images primed.
-	 */
-	private function prime_caches( WC_Product $root, array $children ): array {
-
-		foreach ( array_chunk( $children, self::PRIME_CHUNK ) as $chunk ) {
-			_prime_post_caches( $chunk, true, true );
-		}
-
-		$image_ids = array_map( 'intval', array_merge( [ $root->get_image_id() ], (array) $root->get_gallery_image_ids() ) );
-
-		foreach ( $children as $child_id ) {
-			$image_ids[] = (int) get_post_meta( $child_id, '_thumbnail_id', true );
-		}
-
-		$image_ids = array_values( array_unique( array_filter( $image_ids, fn( $id ) => $id > 0 ) ) );
-
-		foreach ( array_chunk( $image_ids, self::PRIME_CHUNK ) as $chunk ) {
-			_prime_post_caches( $chunk, false, true );
-		}
-
-		return $image_ids;
-	}
-
-
-	/**
-	 * The time of the last generation as ISO 8601 UTC, or null when there was none.
-	 *
-	 * @return string|null
-	 */
-	private function last_generation(): ?string {
-
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
-
-		return $last_run > 0 ? gmdate( 'c', $last_run ) : null;
 	}
 
 

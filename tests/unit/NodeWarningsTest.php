@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-rules-file.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-node-warnings.php';
 
 class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -163,6 +164,14 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The length is measured on the text the feed writes: 200 times &amp; is 200 characters.
+	 */
+	public function test_length_is_measured_on_the_decoded_text(): void {
+		$this->assertSame( [], $this->rules( $this->node( [ 'name' => str_repeat( '&amp;', 300 ) ] ) ) );
+		$this->assertSame( [ 'name.max_length' ], $this->rules( $this->node( [ 'name' => str_repeat( '&amp;', 301 ) ] ) ) );
+	}
+
+	/**
 	 * Kind: logic. lengths count characters, and more than 15 unique images warn.
 	 */
 	public function test_length_in_characters_and_image_count(): void {
@@ -176,6 +185,62 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( [], $this->rules( $this->node( [ 'additional_imageurl' => $extra ] ) ) );
 		$extra[] = 'https://shop.test/x15.jpg';
 		$this->assertSame( [ 'additional_image_link.max_count' ], $this->rules( $this->node( [ 'additional_imageurl' => $extra ] ) ) );
+	}
+
+	/**
+	 * Kind: logic. season and size_fit warn above 100 characters, author and country_of_origin above 255, and
+	 * HTML in author is reported.
+	 */
+	public function test_optional_field_limits_in_characters_and_html(): void {
+		foreach ( [ 'season' => 100, 'size_fit' => 100, 'author' => 255, 'country_of_origin' => 255 ] as $node => $max ) {
+			$this->assertSame( [], $this->rules( $this->node( [ $node => str_repeat( 'α', $max ) ] ) ), $node );
+			$this->assertSame( [ $node . '.max_length' ], $this->rules( $this->node( [ $node => str_repeat( 'α', $max + 1 ) ] ) ), $node );
+		}
+
+		$this->assertSame( [ 'general.html' ], $this->rules( $this->node( [ 'author' => 'a <b>b</b>' ] ) ) );
+	}
+
+	/**
+	 * Kind: logic. HTML in the name or the value of a specification gives specifications.html, with the pair shown.
+	 */
+	public function test_specifications_html_on_a_name_and_on_a_value(): void {
+		$this->assertSame( [], $this->rules( $this->node( [ 'specifications' => [ 'Υλικό' => 'Ξύλο, size <5' ] ] ) ) );
+		$this->assertSame( [ 'specifications.html' ], $this->rules( $this->node( [ 'specifications' => [ '<b>Υλικό</b>' => 'Ξύλο' ] ] ) ) );
+		$this->assertSame( [ 'specifications.html' ], $this->rules( $this->node( [ 'specifications' => [ 'Υλικό' => 'a<br/>b' ] ] ) ) );
+
+		$hits = ( new Dicha_Skroutz_Feed_Node_Warnings() )->check_node( $this->node( [ 'specifications' => [ 'Υλικό' => 'a<br/>b' ] ] ) );
+		$this->assertSame( 'specifications', $hits[0]['section'] );
+		$this->assertSame( 'Υλικό: a<br/>b', $hits[0]['value'] );
+	}
+
+	/**
+	 * Kind: logic. outlet takes Y, N, Yes and No only (also in a size item); expiration_date warns above 255 characters and
+	 * for a value that is not YYYY-MM-DD.
+	 */
+	public function test_outlet_and_expiration_date_rules(): void {
+		foreach ( [ 'Y', 'N', 'Yes', 'No' ] as $value ) {
+			$this->assertSame( [], $this->rules( $this->node( [ 'outlet' => $value ] ) ), $value );
+		}
+		$this->assertSame( [ 'outlet.yes_no' ], $this->rules( $this->node( [ 'outlet' => 'yes' ] ) ) );
+
+		$item = [
+			'variationid'  => '11',
+			'availability' => 'Άμεσα διαθέσιμο',
+			'size'         => 'M',
+			'quantity'     => '1',
+			'outlet'       => 'N',
+		];
+		$this->assertSame( [], $this->rules( $this->node( [ 'variations' => [ $item ] ] ) ) );
+		$item['outlet'] = 'maybe';
+		$this->assertSame( [ 'variation_outlet.yes_no' ], $this->rules( $this->node( [ 'variations' => [ $item ] ] ) ) );
+
+		$this->assertSame( [], $this->rules( $this->node( [ 'expiration_date' => '2027-05-30' ] ) ) );
+		$this->assertSame( [ 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => 'next spring' ] ) ) );
+		$this->assertSame( [ 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => '2027-02-31' ] ) ) );
+
+		$long = '2027-05-30' . str_repeat( 'x', 245 );
+		$this->assertSame( [ 'expiration_date.max_length', 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => $long . 'x' ] ) ) );
+		$this->assertSame( [ 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => $long ] ) ) );
 	}
 
 	/**

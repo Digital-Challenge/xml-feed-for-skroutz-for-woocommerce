@@ -1,0 +1,283 @@
+{
+	"contract": "dc-common-abilities",
+	"version": 1,
+	"note": "The five common abilities of DC plugins, as <slug>/<name>. Copied byte for byte to includes/ai/dc-common-abilities.json of every plugin, which registers them from this file. requires says when a plugin registers one: nothing (always), settings (the plugin has settings of its own besides the license key and the AI access), changeable_settings (at least one setting an assistant may change). Change it only in dc-plugin-dev-kit, as a new version of pattern DCP-020.",
+	"errors": {
+		"dc_agent_access_denied": "403: the access level of the plugin does not allow this ability. A person changes it in wp-admin, Digital Challenge > AI assistant.",
+		"dc_rate_limited": "429: too many calls by this user; wait and try again.",
+		"dc_invalid_input": "400: the plugin refused the input: an unknown setting or area, or a time it cannot read. Input that does not match the schema is refused by WordPress itself before the ability runs (ability_invalid_input).",
+		"dc_not_changeable": "403: this setting can never be changed by an assistant (secret, license, credentials, the access level itself).",
+		"dc_preview_invalid": "409: the preview_token is used, expired, of another user or input, or the setting changed since the preview: ask for a new preview.",
+		"dc_value_rejected": "422: the plugin's sanitizer refused the value; the message says why.",
+		"dc_change_log_missing": "500: the plugin has settings but not its change log (an installation error): no write ability changes anything and list-setting-changes lists nothing until the plugin's developer adds it."
+	},
+	"abilities": {
+		"get-status": {
+			"requires": "nothing",
+			"level": "read",
+			"readonly": true,
+			"description": "Use this first for any question about the plugin: its version, the WordPress, WooCommerce and PHP versions, whether a license key is set, the overall health, each check with what needs attention and where a person fixes it, and the AI access level in force. It returns no secrets and no customer data.",
+			"input_schema": {
+				"type": "object",
+				"additionalProperties": false,
+				"default": {}
+			},
+			"output_schema": {
+				"type": "object",
+				"required": [ "plugin", "environment", "license", "health", "checks", "agent_access" ],
+				"properties": {
+					"plugin": {
+						"type": "object",
+						"required": [ "slug", "name", "version" ],
+						"properties": {
+							"slug": { "type": "string" },
+							"name": { "type": "string" },
+							"version": { "type": "string" }
+						}
+					},
+					"environment": {
+						"type": "object",
+						"required": [ "php", "wordpress", "woocommerce" ],
+						"properties": {
+							"php": { "type": "string" },
+							"wordpress": { "type": "string" },
+							"woocommerce": { "type": [ "string", "null" ], "description": "null when WooCommerce is not active." },
+							"hpos": { "type": [ "boolean", "null" ], "description": "Whether WooCommerce order storage is HPOS; null without WooCommerce." }
+						}
+					},
+					"license": {
+						"type": "object",
+						"required": [ "required", "key_set" ],
+						"properties": {
+							"required": { "type": "boolean", "description": "Whether the plugin has a license key on the DC Licenses page." },
+							"key_set": { "type": "boolean", "description": "Whether a key is saved. Never the key." }
+						}
+					},
+					"health": {
+						"type": "string",
+						"enum": [ "ok", "attention", "error" ],
+						"description": "The worst state of the checks."
+					},
+					"checks": {
+						"type": "array",
+						"maxItems": 50,
+						"items": {
+							"type": "object",
+							"required": [ "id", "label", "state", "message" ],
+							"properties": {
+								"id": { "type": "string" },
+								"label": { "type": "string" },
+								"state": { "type": "string", "enum": [ "ok", "attention", "error", "off" ] },
+								"message": { "type": "string" },
+								"where": { "type": "string", "description": "Where a person sees or fixes it: a wp-admin URL or the name of a screen." }
+							}
+						}
+					},
+					"agent_access": {
+						"type": "object",
+						"required": [ "level", "changes_until", "changes_permanent" ],
+						"properties": {
+							"level": { "type": "string", "enum": [ "read", "read_changes" ] },
+							"changes_until": { "type": [ "string", "null" ], "description": "ISO 8601 UTC time the changes end; null when changes are off or permanent." },
+							"changes_permanent": { "type": "boolean" }
+						}
+					},
+					"details": {
+						"type": "object",
+						"description": "Plugin-specific numbers and states (queues, last sync, counts). Never secrets or customer data."
+					}
+				}
+			}
+		},
+		"get-last-errors": {
+			"requires": "nothing",
+			"level": "read",
+			"readonly": true,
+			"description": "Use this to find out why something did not work: the problems the plugin knows about, newest first, by area. checked lists the areas that were looked at: no error in an area that was not checked proves nothing. Without since it looks at the last 30 days. It returns no secrets and no customer data.",
+			"input_schema": {
+				"type": "object",
+				"additionalProperties": false,
+				"default": {},
+				"properties": {
+					"area": { "type": "string", "description": "Optional: only this area (one of checked). Empty or left out: every area." },
+					"since": { "type": "string", "description": "Optional: only errors at or after this time, ISO 8601 (e.g. 2026-11-01T00:00:00Z). Empty or left out: the last 30 days." },
+					"limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+				}
+			},
+			"output_schema": {
+				"type": "object",
+				"required": [ "errors", "checked", "total", "truncated" ],
+				"properties": {
+					"errors": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [ "area", "code", "message", "count" ],
+							"properties": {
+								"time": { "type": [ "string", "null" ], "description": "ISO 8601 UTC of the last time it happened, null when unknown." },
+								"area": { "type": "string" },
+								"code": { "type": "string" },
+								"message": { "type": "string" },
+								"count": { "type": "integer", "minimum": 1 },
+								"entity": {
+									"type": "object",
+									"properties": {
+										"type": { "type": "string", "description": "order, product, job, email, ..." },
+										"id": { "type": "string" }
+									}
+								},
+								"where": { "type": "string" }
+							}
+						}
+					},
+					"checked": { "type": "array", "items": { "type": "string" } },
+					"total": { "type": "integer", "minimum": 0 },
+					"truncated": { "type": "boolean" }
+				}
+			}
+		},
+		"list-settings": {
+			"requires": "settings",
+			"level": "read",
+			"readonly": true,
+			"description": "Use this to see the plugin's settings: label, type, current value (never the value of a secret), allowed values, and whether an assistant may change it with update-setting.",
+			"input_schema": {
+				"type": "object",
+				"additionalProperties": false,
+				"default": {},
+				"properties": {
+					"setting": { "type": "string", "description": "Optional: only this setting id. Empty or left out: every setting." }
+				}
+			},
+			"output_schema": {
+				"type": "object",
+				"required": [ "settings" ],
+				"properties": {
+					"settings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [ "id", "label", "type", "value", "secret", "is_set", "can_change" ],
+							"properties": {
+								"id": { "type": "string" },
+								"label": { "type": "string" },
+								"description": { "type": "string" },
+								"type": { "type": "string", "enum": [ "boolean", "integer", "number", "string", "enum", "list", "object" ] },
+								"value": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The current value; null for a secret." },
+								"choices": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"required": [ "value", "label" ],
+										"properties": {
+											"value": { "type": [ "string", "integer" ] },
+											"label": { "type": "string" }
+										}
+									}
+								},
+								"secret": { "type": "boolean" },
+								"is_set": { "type": "boolean", "description": "Whether a value is saved (for secrets: whether one exists)." },
+								"can_change": { "type": "boolean", "description": "Whether update-setting may change it at the access level in force." }
+							}
+						}
+					}
+				}
+			}
+		},
+		"update-setting": {
+			"requires": "changeable_settings",
+			"level": "read_changes",
+			"readonly": false,
+			"description": "Use this to change one setting that list-settings shows with can_change true. Two steps: call without preview_token to get a preview and show it to the person; call again with exactly the same input and the preview_token only after the person explicitly said yes. The value goes through the same checks as the settings form, and the change is kept in the change log.",
+			"input_schema": {
+				"type": "object",
+				"additionalProperties": false,
+				"required": [ "setting", "value", "reason" ],
+				"properties": {
+					"setting": { "type": "string", "description": "The setting id from list-settings." },
+					"value": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The new value, of the type list-settings gives." },
+					"reason": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Why, in the person's words; kept in the change log." },
+					"preview_token": { "type": "string", "description": "Leave out (or empty) to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it." }
+				}
+			},
+			"output_schema": {
+				"type": "object",
+				"required": [ "applied", "message" ],
+				"properties": {
+					"applied": { "type": "boolean" },
+					"preview": {
+						"type": "object",
+						"properties": {
+							"setting": { "type": "string" },
+							"label": { "type": "string" },
+							"before": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The current value." },
+							"after": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The value after the plugin's checks." },
+							"effect": { "type": "string", "description": "What changes for the shop, in one sentence." }
+						}
+					},
+					"preview_token": { "type": "string" },
+					"expires_in": { "type": "integer", "description": "Seconds the preview_token stays valid." },
+					"result": {
+						"type": "object",
+						"properties": {
+							"change_id": { "type": "string", "description": "The id of the change log entry." }
+						}
+					},
+					"message": { "type": "string" }
+				}
+			}
+		},
+		"list-setting-changes": {
+			"requires": "settings",
+			"level": "read",
+			"readonly": true,
+			"description": "Use this to answer who changed what and when: the last changes of the plugin's settings, newest first, from every source (the settings page, an assistant, WP-CLI, REST, AJAX, cron or other code). Values of secret settings are never kept.",
+			"input_schema": {
+				"type": "object",
+				"additionalProperties": false,
+				"default": {},
+				"properties": {
+					"setting": { "type": "string", "description": "Optional: only changes of this setting id. Empty or left out: every setting." },
+					"via": { "type": "string", "enum": [ "", "admin", "ability", "cli", "rest", "ajax", "cron", "code" ], "description": "Optional: only changes from this source. Empty or left out: every source." },
+					"limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
+				}
+			},
+			"output_schema": {
+				"type": "object",
+				"required": [ "changes", "kept" ],
+				"properties": {
+					"changes": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"required": [ "id", "time", "user_id", "user_login", "via", "option", "changes", "reason" ],
+							"properties": {
+								"id": { "type": "string" },
+								"time": { "type": "string", "description": "ISO 8601 UTC." },
+								"user_id": { "type": "integer", "description": "0 when no user was logged in (cron, WP-CLI without --user)." },
+								"user_login": { "type": "string" },
+								"via": { "type": "string", "enum": [ "admin", "ability", "cli", "rest", "ajax", "cron", "code" ] },
+								"option": { "type": "string" },
+								"changes": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"required": [ "setting" ],
+										"properties": {
+											"setting": { "type": "string" },
+											"before": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The value before." },
+											"after": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The value after." },
+											"hidden": { "type": "string", "enum": [ "secret", "unregistered", "too_large" ], "description": "Set instead of before and after when the values are not kept." }
+										}
+									}
+								},
+								"reason": { "type": "string", "description": "The assistant's reason; empty for other sources." }
+							}
+						}
+					},
+					"kept": { "type": "integer", "description": "Entries kept in the log (the last 100)." }
+				}
+			}
+		}
+	}
+}

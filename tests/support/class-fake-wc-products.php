@@ -7,38 +7,10 @@
  *
  *   id, name, parent_id, permalink, image_id, gallery (int[]), short_description, description,
  *   meta (array), sku, weight, price, backorder (bool), managing_stock (bool), stock_quantity,
- *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]),
+ *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]), tag_ids (int[]),
  *   global_unique_id, date_modified (UTC timestamp or null), children (int[]),
  *   variations (WC_Product_Variation[]), variation_attributes (array)
  */
-
-if ( ! class_exists( 'WP_Error', false ) ) {
-	// Minimal stand-in for the WordPress class, which unit tests do not load.
-	class WP_Error {
-
-		public $code;
-		public $message;
-		public $data;
-
-		public function __construct( $code = '', $message = '', $data = '' ) {
-			$this->code    = $code;
-			$this->message = $message;
-			$this->data    = $data;
-		}
-
-		public function get_error_code() {
-			return $this->code;
-		}
-
-		public function get_error_message() {
-			return $this->message;
-		}
-
-		public function get_error_data() {
-			return $this->data;
-		}
-	}
-}
 
 if ( ! class_exists( 'WC_DateTime', false ) ) {
 	class WC_DateTime extends DateTime {
@@ -181,6 +153,10 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 			return $this->props['category_ids'];
 		}
 
+		public function get_tag_ids( $context = 'view' ) {
+			return $this->props['tag_ids'];
+		}
+
 		public function get_global_unique_id() {
 			return $this->props['global_unique_id'];
 		}
@@ -191,6 +167,48 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 
 		public function get_children() {
 			return $this->props['children'];
+		}
+
+		public function is_type( $type ) {
+			return is_array( $type ) ? in_array( $this->type, $type, true ) : $this->type === $type;
+		}
+	}
+}
+
+if ( ! class_exists( 'WC_Product_Attribute', false ) ) {
+	/**
+	 * Built from an array: name (the taxonomy name for a taxonomy attribute, e.g. pa_yliko), taxonomy (bool),
+	 * variation (bool, used for variations).
+	 */
+	class WC_Product_Attribute {
+
+		/**
+		 * @var array
+		 */
+		private $props;
+
+		public function __construct( array $props = [] ) {
+			$this->props = $props + [
+				'name'      => '',
+				'taxonomy'  => true,
+				'variation' => false,
+			];
+		}
+
+		public function get_name() {
+			return $this->props['name'];
+		}
+
+		public function is_taxonomy() {
+			return (bool) $this->props['taxonomy'];
+		}
+
+		public function get_taxonomy() {
+			return $this->is_taxonomy() ? $this->props['name'] : '';
+		}
+
+		public function get_variation() {
+			return (bool) $this->props['variation'];
 		}
 	}
 }

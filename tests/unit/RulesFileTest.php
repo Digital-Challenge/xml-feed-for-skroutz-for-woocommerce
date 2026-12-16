@@ -13,9 +13,10 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	private const SECTION_IDS = [
 		'general', 'unique_id', 'name', 'product_link', 'image_link', 'additional_image_link', 'category_name',
 		'price', 'vat_rate', 'availability', 'manufacturer', 'mpn', 'ean', 'size', 'weight', 'shipping_costs',
-		'color', 'description', 'quantity', 'size_variations', 'variation_unique_id', 'variation_availability',
+		'color', 'description', 'quantity', 'season', 'size_fit', 'author', 'country_of_origin', 'outlet', 'expiration_date', 'specifications', 'size_variations', 'variation_unique_id',
+		'variation_availability',
 		'variation_size', 'variation_quantity', 'variation_price', 'variation_link', 'variation_mpn',
-		'variation_ean', 'other_fields',
+		'variation_ean', 'variation_outlet', 'other_fields',
 	];
 
 	protected function set_up(): void {
@@ -109,7 +110,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. the shipped file has the 29 section ids of the facts table, in order, and the header names
+	 * Kind: logic. the shipped file has the 37 section ids of the facts table, in order, and the header names
 	 * both sources and the reading date.
 	 */
 	public function test_shipped_file_has_every_section_and_a_complete_header(): void {
@@ -119,7 +120,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( self::SECTION_IDS, array_column( $result['sections'], 'id' ) );
 		$this->assertStringContainsString( 'index.en.html.md.erb', $result['header'] );
 		$this->assertStringContainsString( 'index.el.html.md.erb', $result['header'] );
-		$this->assertStringContainsString( 'Read on', $result['header'] );
+		$this->assertStringContainsString( 'Read on 2026-12-05 (last commit of the sources 2026-11-13)', $result['header'] );
 		foreach ( $result['sections'] as $section ) {
 			$this->assertMatchesRegularExpression( '/^Plugin checks: /m', $section['text'], $section['id'] );
 		}

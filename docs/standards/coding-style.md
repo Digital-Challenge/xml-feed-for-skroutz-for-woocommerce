@@ -1,8 +1,7 @@
 # Coding style and working habits (Digital Challenge)
 
-Source: the team's "Generic AI/Agent Guidelines" (formerly `.junie/guidelines.md`), merged into the
-dc-dev-team standards on 2026-10-09; the separate copy for the WordPress sandbox was retired in
-dc-dev-team 0.8.0, since every agent now reads the plugin's `AGENTS.md` and these files. Where this file and `wordpress-plugin.md` / `security.md`
+Source: the team's "Generic AI/Agent Guidelines" (formerly `.junie/guidelines.md`). Every agent,
+Junie included, reads the plugin's `AGENTS.md` and these files. Where this file and `wordpress-plugin.md` / `security.md`
 differ, those two win. Inside an existing plugin, its own style wins over both for naming and
 structure, never for formatting (see Formatting).
 
@@ -37,7 +36,7 @@ edit those by hand and never reformat them. `.pot`, `.po`, `.mo`, `.l10n.php` ar
 
 ## PHP
 
-- **(decided 2026-11-27)** Every DC plugin runs unchanged on PHP 7.4 up to 8.6 (`Requires PHP:
+- **(decided)** Every DC plugin runs unchanged on PHP 7.4 up to 8.6 (`Requires PHP:
   7.4`). The sure check of 7.4 syntax is `php -l` under PHP 7.4: the `PHP lint` workflow of every repo
   runs it on 7.4 and on the latest PHP at each push (pattern DCP-008). PHPStan with `phpVersion`
   70400 reports most 8.x syntax too.
@@ -55,7 +54,7 @@ edit those by hand and never reformat them. `.pot`, `.po`, `.mo`, `.l10n.php` ar
   methods of internal interfaces (`ArrayAccess`, `Countable`, `Iterator`, `JsonSerializable`) that
   have no return type (the attribute is a comment for 7.4), `(int)` / `(bool)` / `(float)` instead
   of `(integer)` / `(boolean)` / `(double)`, no backticks for shell commands.
-- **(decided 2026-11-27)** A docblock on every method and function of our own code (never
+- **(decided)** A docblock on every method and function of our own code (never
   `vendor/`, `tools/vendor/`, `dc-update/`, `lib/`, `includes/shared/` or other dependencies), public or
   private. A method you work in that has none, or misses a `@param` / `@return`, gets it from you,
   even if you did not change it; a one-time pass over the whole plugin is pattern DCP-015. The
@@ -104,9 +103,9 @@ and text domain. As soon as it needs one of those, it moves to the WPPB structur
 - No build step and no framework: jQuery 3 + WordPress APIs (admin-ajax, REST where the plugin
   already uses it). No IE11 support.
 - One file per screen / feature / module; no single huge `admin.js`.
-- **(decided 2026-11-27)** jQuery, because WordPress ships it and it is easier for humans to read and
+- **(decided)** jQuery, because WordPress ships it and it is easier for humans to read and
   extend. Vanilla JS only after asking the human, with the reason (e.g. a real performance gain).
-- **(decided 2026-11-27)** Every file is wrapped in jQuery's ready handler:
+- **(decided)** Every file is wrapped in jQuery's ready handler:
   ```js
   jQuery(function($) {
   	'use strict';
@@ -140,11 +139,14 @@ and text domain. As soon as it needs one of those, it moves to the WPPB structur
   surprising (compatibility workarounds, third-party quirks).
 - A new setting has a stable option key, a documented default and sanitized input / escaped
   output.
-- Code, comments, commit messages and docs in English. No emojis in code or output.
+- Code, comments and docblocks, commit messages, specs and `docs/developer.md` in English; the
+  client's and the support guides (`docs/user-guide.md`, `docs/support-agent.md`) in Greek. No
+  emojis in code or output.
 
 ## Verification before "done"
 
-- The repo's gates where they exist (`composer check`: security sniffs, PHPStan, PHPUnit). They
+- The repo's gates where they exist (AGENTS.md → Quality gates: security sniffs on the changed PHP
+  files, `composer analyse`, `composer test`). They
   are blocking, also for agents that are not Claude (Junie).
 - At least one manual check written in the QA checklist: the admin page / shortcode / endpoint
   loads, escaping and translations do not break markup.
