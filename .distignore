@@ -1,0 +1,188 @@
+# .distignore: what is LEFT OUT of the distributed plugin zip.
+#
+# Read by the shared release workflow (Digital-Challenge/dc-plugin-release-workflows) as
+#   rsync -a ./ <runner temp>/<slug>/ --exclude '.git' --exclude-from='.distignore'
+# so these are rsync patterns, not .gitignore patterns:
+#   - one pattern per line; lines starting with "#" are comments, blank lines are ignored
+#   - a leading "/" anchors the pattern to the plugin root: "/tests" leaves vendor/*/tests alone
+#   - without "/" the pattern matches a file or folder of that name at ANY depth (vendor/ included)
+#   - matching is case sensitive: "/README.md" does not touch README.txt
+#   - "*" stays inside one path segment
+# So: anchor everything that is a root-level dev file or folder. Leave unanchored only junk that
+# never belongs in a zip at any depth (OS files, editor backups, logs).
+#
+# NOT excluded on purpose (runtime code in some plugins):
+#   vendor/                 Composer runtime dependencies. The release builds from a clean git
+#                           checkout, so only what is committed ships. Never commit dev tools there.
+#   src/, lib/, dist/, build/, assets/, dc-update/, languages/*.po, *.pot, wpml-config.xml, readme.txt
+# Plugin specific additions go in the last section of this file.
+
+# --- Version control and CI ---
+/.git
+/.gitignore
+/.gitattributes
+/.gitmodules
+/.github
+/.gitlab
+/.gitlab-ci.yml
+/.circleci
+/.travis.yml
+/bitbucket-pipelines.yml
+/.svn
+
+# --- Editors and IDEs ---
+/.idea
+/*.iml
+/out
+/gen
+/.vscode
+/.fleet
+/.zed
+/*.code-workspace
+/*.sublime-project
+/*.sublime-workspace
+/.editorconfig
+/watchers.xml
+
+# --- AI agents and internal docs (dc-dev-team) ---
+/.claude
+/.mcp.json
+/CLAUDE.md
+/CLAUDE.local.md
+/AGENTS.md
+/GEMINI.md
+/.gemini
+/.junie
+/.cursor
+/.cursorrules
+/.cursorignore
+/.windsurfrules
+/.aider*
+/.codex
+/.continue
+/.aiignore
+/guidelines-*.md
+/docs
+/README.md
+/CHANGELOG.md
+/CONTRIBUTING.md
+/SECURITY.md
+/CODE_OF_CONDUCT.md
+
+# --- PHP tooling: Composer, tests, static analysis, coding standards ---
+/composer.json
+/composer.lock
+/auth.json
+/tools
+/tests
+/coverage
+/phpunit.xml
+/phpunit.xml.dist
+/.phpunit.cache
+/.phpunit.result.cache
+/phpcs.xml
+/phpcs.xml.dist
+/.phpcs.xml
+/.phpcs.xml.dist
+/.phpcs-security.xml
+/phpstan.neon
+/phpstan.neon.dist
+/phpstan-baseline.neon
+/psalm.xml
+/psalm.xml.dist
+/rector.php
+/.php-cs-fixer.php
+/.php-cs-fixer.dist.php
+/.php-cs-fixer.cache
+/.phpstorm.meta.php
+/infection.json
+/infection.json5
+/infection.json.dist
+/bin/install-wp-tests.sh
+/wp-cli.yml
+/wp-cli.local.yml
+/.wp-env.json
+/.wp-env.override.json
+
+# --- JS and CSS tooling (the compiled files in assets/, build/ or dist/ still ship) ---
+/node_modules
+/package.json
+/package-lock.json
+/npm-shrinkwrap.json
+/yarn.lock
+/pnpm-lock.yaml
+/pnpm-workspace.yaml
+/.yarn
+/.yarnrc
+/.yarnrc.yml
+/.pnp.*
+/.npmrc
+/.nvmrc
+/.node-version
+/webpack.config.js
+/vite.config.*
+/rollup.config.*
+/gulpfile.js
+/Gruntfile.js
+/.babelrc
+/babel.config.*
+/.eslintrc*
+/eslint.config.*
+/.eslintignore
+/.stylelintrc*
+/stylelint.config.*
+/.stylelintignore
+/.prettierrc*
+/prettier.config.*
+/.prettierignore
+/postcss.config.*
+/tailwind.config.*
+/tsconfig.json
+/jsconfig.json
+/.browserslistrc
+/jest.config.*
+/playwright.config.*
+/.storybook
+
+# --- Containers and task runners ---
+/Makefile
+/Dockerfile
+/docker-compose.yml
+/docker-compose.*.yml
+/compose.yml
+/.docker
+/.dockerignore
+
+# --- Secrets and local files: must never ship ---
+/.env
+/.env.*
+/config.local.php
+/config.local.example.php
+/*.pem
+/*.key
+/*.sql
+/*.sql.gz
+/*.zip
+
+# --- This file ---
+/.distignore
+
+# --- Junk at any depth (unanchored on purpose) ---
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+*~
+*.bak
+*.orig
+*.rej
+*.swp
+*.swo
+*.log
+
+# --- Translation working files (the .pot, .po, .mo and .l10n.php files ship) ---
+/languages/*.clean.po
+
+# --- Plugin specific ---
+# Add root-level dev files of this plugin here, anchored with "/". Example: /build when build/
+# holds dev output only (in block plugins build/ is runtime and must ship).

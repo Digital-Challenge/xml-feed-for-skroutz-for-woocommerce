@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<ruleset name="DC Security Gate">
+	<description>Blocking gate: security, DB and dangerous-function sniffs only. Formatting is never blocking here.</description>
+
+	<file>.</file>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/tests/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/dc-update/*</exclude-pattern>
+	<!-- Third-party code we never edit (coding-style.md) and the dev tools -->
+	<exclude-pattern>/lib/*</exclude-pattern>
+	<exclude-pattern>/tools/*</exclude-pattern>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+	<!-- Warnings are shown (reviewer reads them) but only errors block the gate -->
+	<config name="ignore_warnings_on_exit" value="1"/>
+
+	<!-- Escaping, sanitizing, nonces, safe redirects, unsafe functions -->
+	<rule ref="WordPress.Security"/>
+	<!-- Prepared SQL, no direct interpolation in queries -->
+	<rule ref="WordPress.DB.PreparedSQL"/>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+	<rule ref="WordPress.DB.RestrictedFunctions"/>
+	<rule ref="WordPress.DB.RestrictedClasses"/>
+	<!-- create_function -->
+	<rule ref="WordPress.PHP.RestrictedPHPFunctions"/>
+	<!-- eval(), extract() and the backtick operator: never (security.md → Rules) -->
+	<rule ref="Squiz.PHP.Eval.Discouraged">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DontExtract"/>
+	<rule ref="Generic.PHP.BacktickOperator"/>
+	<!-- serialize, system calls, obfuscation, runtime configuration: warnings for the reviewer -->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions">
+		<properties>
+			<property name="exclude" type="array">
+				<element value="urlencode"/>
+			</property>
+		</properties>
+	</rule>
+	<!-- ...except unserialize() and shell calls, which block (security.md → Rules). A justified
+	     exception needs a phpcs:ignore with its reason, which the security reviewer checks. -->
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_exec">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_passthru">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_proc_open">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_shell_exec">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_system">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DiscouragedPHPFunctions.system_calls_popen">
+		<type>error</type>
+	</rule>
+	<rule ref="WordPress.PHP.DevelopmentFunctions"/>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<!-- We do write feed/label files to uploads; file_put_contents is reviewed case by case -->
+		<exclude name="WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents"/>
+	</rule>
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<properties>
+			<property name="customSanitizingFunctions" type="array">
+				<element value="wc_clean"/>
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.Security.EscapeOutput">
+		<properties>
+			<property name="customEscapingFunctions" type="array">
+				<element value="wc_price"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

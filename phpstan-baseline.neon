@@ -1,0 +1,61 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Binary operation "\*" between 0\.75\|0\.8 and string results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Binary operation "\*\=" between non\-empty\-string and 1024 results in an error\.$#'
+			identifier: assignOp.invalid
+			count: 1
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Binary operation "\-" between string and 52428800 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Binary operation "/" between string and 1048576 results in an error\.$#'
+			identifier: binaryOp.invalid
+			count: 1
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Call to function is_wp_error\(\) with mixed will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Parameter \#2 \$timestamp of function gmdate expects int, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Variable \$original_lang_product_id might not be defined\.$#'
+			identifier: variable.undefined
+			count: 2
+			path: admin/class-dc-skroutz-feed-creator.php
+
+		-
+			message: '#^Call to function method_exists\(\) with WC_Product and ''get_global_unique_id'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: admin/class-dc-skroutz-feed-data-helper.php
+
+		-
+			message: '#^Parameter \#1 \$attachment_id of function wp_get_attachment_url expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: admin/class-dc-skroutz-feed-data-helper.php
+
+		-
+			message: '#^Parameter \#1 \$weight of function wc_get_weight expects float\|int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: admin/class-dc-skroutz-feed-data-helper.php

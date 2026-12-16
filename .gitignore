@@ -1,5 +1,12 @@
-.idea
-*.iml
-out
-gen
-/vendor/
+# vendor/ is NOT ignored: it holds the plugin's runtime packages, committed and shipped. The dev
+# tools live in tools/vendor/ (pattern DCP-010). Every rule is anchored with "/" so that nothing
+# inside vendor/ is ignored by mistake.
+/.idea/
+/*.iml
+/out/
+/gen/
+/tools/vendor/
+/dist/
+/.phpunit.result.cache
+/.env
+/.env.*

@@ -9,22 +9,21 @@
  * that starts the plugin.
  *
  * @wordpress-plugin
- * Plugin Name:       XML Feed for Skroutz & BestPrice for WooCommerce
- * Plugin URI:        https://github.com/Digital-Challenge/xml-feed-for-skroutz-for-woocommerce
- * Description:       This plugin helps you create an XML feed for Skroutz and BestPrice marketplaces.
- * Author:            Digital Challenge
- * Author URI:        https://www.dicha.gr
- * Version:           1.0.3
- * Text Domain:       xml-feed-for-skroutz-for-woocommerce
- * Domain Path:       /languages
- * Requires at least: 5.6
- * Tested up to:      6.7.2
- * WC requires at least: 6.2.0
- * WC tested up to:   9.6.1
- * Requires PHP:      7.4
- * Requires Plugins:  woocommerce
- * License:           GPL-2.0+
- * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
+ * Plugin Name:           XML Feed for Skroutz & BestPrice for WooCommerce
+ * Plugin URI:            https://wordpress.org/plugins/xml-feed-for-skroutz-for-woocommerce/
+ * Description:           This plugin helps you create an XML feed for Skroutz and BestPrice marketplaces.
+ * Author:                Digital Challenge
+ * Author URI:            https://www.dicha.gr/plugins
+ * Version:               1.3.0
+ * Text Domain:           xml-feed-for-skroutz-for-woocommerce
+ * Domain Path:           /languages
+ * Requires at least:     6.0
+ * WC requires at least:  6.5.0
+ * WC tested up to:       11.3
+ * Requires PHP:          7.4
+ * Requires Plugins:      woocommerce
+ * License:               GPL-2.0+
+ * License URI:           http://www.gnu.org/licenses/gpl-2.0.txt
  */
 
 // If this file is called directly, abort.
@@ -35,18 +34,20 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Plugin constants.
  */
-define( 'DICHA_SKROUTZ_FEED_VERSION', '1.0.3' );
-define( 'DICHA_SKROUTZ_FEED_SLUG', 'xml-feed-for-skroutz-for-woocommerce' );
-define( 'DICHA_SKROUTZ_FEED_FILE', __FILE__ );
-define( 'DICHA_SKROUTZ_FEED_BASE_FILE', DICHA_SKROUTZ_FEED_SLUG . '/' . DICHA_SKROUTZ_FEED_SLUG . '.php' );
-define( 'DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL', plugin_dir_url( __FILE__ ) );
-
+const DICHA_SKROUTZ_FEED_VERSION     = '1.3.0';
+const DICHA_SKROUTZ_FEED_SLUG        = 'xml-feed-for-skroutz-for-woocommerce';
+const DICHA_SKROUTZ_FEED_PLUGIN_FILE = __FILE__;
+const DICHA_SKROUTZ_FEED_PLUGIN_DIR  = __DIR__ . '/';
+define( 'DICHA_SKROUTZ_FEED_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+define( 'DICHA_SKROUTZ_FEED_BASE_FILE', plugin_basename( __FILE__ ) );
+// Optional, not needed by this plugin:
+// define( 'DICHA_SKROUTZ_FEED_UPLOADS_DIR', wp_upload_dir()['basedir'] . '/dc-export-feeds/' );
 
 /**
  * The code that runs during plugin activation.
  */
 function dicha_skroutz_feed_activate() {
-	require_once plugin_dir_path( __FILE__ ) . 'includes/class-dc-skroutz-feed-activator.php';
+	require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-activator.php';
 	Dicha_Skroutz_Feed_Activator::activate();
 }
 
@@ -56,7 +57,7 @@ register_activation_hook( __FILE__, 'dicha_skroutz_feed_activate' );
  * The core plugin class that is used to define internationalization,
  * admin-specific hooks, and public-facing site hooks.
  */
-require plugin_dir_path( __FILE__ ) . 'includes/class-dc-skroutz-feed.php';
+require DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed.php';
 
 /**
  * Begins execution of the plugin.
