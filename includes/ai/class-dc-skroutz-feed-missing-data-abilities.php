@@ -153,8 +153,8 @@ class Dicha_Skroutz_Feed_Missing_Data_Abilities {
 		return $scanner->scan(
 			isset( $input['after_id'] ) ? (int) $input['after_id'] : 0,
 			isset( $input['limit'] ) ? (int) $input['limit'] : Dicha_Skroutz_Feed_Scan_Window::DEFAULT_LIMIT,
-			! empty( $input['include_invalid'] ),
-			! empty( $input['include_image_size'] )
+			! empty( $input['include_invalid'] ) && rest_sanitize_boolean( $input['include_invalid'] ),
+			! empty( $input['include_image_size'] ) && rest_sanitize_boolean( $input['include_image_size'] )
 		);
 	}
 }

@@ -109,6 +109,8 @@
 
 **Υπάρχει και zip;** Ναι, δημιουργείται πάντα και αρχείο zip δίπλα στο XML (με το ίδιο όνομα και κατάληξη `.xml.zip`).
 
+**Το hosting μου ζητά στοιχεία FTP για να ενημερώνω πρόσθετα. Θα ενημερώνεται το feed;** Ναι. Σε τέτοια hosting το feed μπορούσε παλιότερα να μείνει στην τελευταία του έκδοση και να μην ανανεώνεται. Τώρα το πρόσθετο γράφει το αρχείο και με τον τρόπο που χρησιμοποιεί το WordPress στο site σου, και το feed ανανεώνεται κανονικά. Δεν χρειάζεται να κάνεις κάτι. Αν παρ' όλα αυτά εμφανιστεί το μήνυμα "XML feed generation failed...", στείλε στην υποστήριξη το αρχείο καταγραφής: στο hosting μπορεί να μην επιτρέπεται η εγγραφή στον φάκελο του feed.
+
 ## Ιδιωτικό URL του feed (Private feed URL)
 
 ### Τι κάνει
@@ -160,7 +162,7 @@
 |---|---|---|
 | "Anyone who guesses this URL can read the feed. You can turn on a private URL below." | Το feed είναι στο `skroutz.xml`. | Ενεργοποίησε το **Use a private feed URL** αν θέλεις. |
 | "The file at this URL is created at the next generation (Update XML feed above)." | Το ιδιωτικό URL δεν έχει ακόμα αρχείο (νέα εγκατάσταση ή server που δεν το έφτιαξε αμέσως). | Πάτα **Update XML feed** και περίμενε το μήνυμα επιτυχίας. Μέχρι τότε το Skroutz συνεχίζει να διαβάζει το παλιό URL. |
-| "The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL." | Το παλιό URL γράφεται ακόμα. Κάτω από το μήνυμα φαίνονται τα παλιά URL. | Άλλαξε το URL παντού και μετά πάτα **Remove the old URL**. |
+| "The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL." | Το παλιό URL γράφεται ακόμα, ή έχει μείνει πίσω ένα παλιό αρχείο zip. Κάτω από το μήνυμα φαίνονται τα παλιά URL. | Άλλαξε το URL παντού και μετά πάτα **Remove the old URL**. |
 | "Only those you give this URL to can read the feed." | Όλα εντάξει: μόνο το ιδιωτικό URL υπάρχει. | Τίποτα. |
 | "A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added." | Ένας developer ορίζει το όνομα του αρχείου με κώδικα. | Το ιδιωτικό URL δεν εφαρμόζεται. Μίλησε με τον developer ή την υποστήριξη. |
 | "The old URL is removed." | Το παλιό URL σβήστηκε. | Τίποτα. |
@@ -176,6 +178,8 @@
 **Γιατί να το ενεργοποιήσω;** Το feed είναι δημόσιο αρχείο και περιέχει τις τιμές σου. Με τυχαίο όνομα μόνο όσοι έχουν το URL μπορούν να το διαβάσουν.
 
 **Πρέπει να αλλάξω κάτι στο Skroutz;** Ναι. Μετά την ενεργοποίηση πρέπει να αλλάξεις το URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace ή υπηρεσία που διαβάζει το feed. Το παλιό URL δουλεύει μέχρι να το σβήσεις, ώστε να μην χαθεί ούτε μία ανανέωση.
+
+**Άλλαξα το URL παντού, αλλά το κουμπί Remove the old URL δεν χάνεται ή το Change the private URL δεν εμφανίζεται.** Μπορεί να έχει μείνει στον φάκελο ένα παλιό αρχείο zip στο παλιό URL (π.χ. από παλιότερη έκδοση). Το πρόσθετο το δείχνει πλέον: η προειδοποίηση για το παλιό URL και το κουμπί **Remove the old URL** φαίνονται και όταν έχει μείνει μόνο το zip. Πάτα το κουμπί: σβήνει το παλιό URL μαζί με το zip του, και μετά εμφανίζεται το **Change the private URL**.
 
 **Μπορώ να σβήσω αμέσως το παλιό URL;** Μπορείς, αλλά αν κάποιος δεν έχει πάρει ακόμα το νέο URL, θα παίρνει σφάλμα. Γι' αυτό το κουμπί σε ρωτά πρώτα.
 

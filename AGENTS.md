@@ -43,12 +43,18 @@ Code and its spec flow.
 - No license. Updates come from wordpress.org (`Stable tag` in README.txt is kept), not from
   dicha.gr: no `dc-update/` (DCP-013 not applicable). `.github/workflows/release.yml` is the repo's
   own GitHub-only release (tag, GitHub Release, zip), not the shared DC workflow (DCP-006 skipped,
-  docs/decisions.md); wordpress.org SVN is updated by hand.
+  docs/decisions.md); wordpress.org SVN is updated by hand: its `trunk/` and
+  `tags/<version>/` get exactly the files of the zip that `release.yml` builds (the `.distignore` list), nothing else
+  (Theo, 2026-12-16).
 - AI abilities `xml-feed-for-skroutz-for-woocommerce/*` (pattern DCP-020, spec 005): access level option
   `dicha_skroutz_feed_agent_access` (and `_until`) on the shared "AI assistant" page
   (`includes/shared/class-dc-ai-assistant.php`, filter `dc_register_ai_assistant`, copied from
-  the catalogue and never edited here); every settings change is in `dicha_skroutz_feed_change_log`
+  the catalogue; the one edit is the text domain, see the next line); every settings change is in `dicha_skroutz_feed_change_log`
   (DCP-019).
+- wordpress.org deviations from the DC patterns (decided by Theo, 2026-12-16; docs/decisions.md D2a, D2b): the AI
+  page copy uses this plugin's text domain, its strings are in the plugin's `.pot` (kit issue
+  Digital-Challenge/dc-plugin-dev-kit#27); no `Tested up to` in the PHP header, README.txt only (DCP-004, kit issue
+  Digital-Challenge/dc-plugin-dev-kit#26). Rebuild the `.pot` with: `cd /c/laragon/www/demo-wordpress && php wp-cli i18n make-pot wp-content/plugins/xml-feed-for-skroutz-for-woocommerce wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/languages/xml-feed-for-skroutz-for-woocommerce.pot --exclude=dc-update,tests,tools,vendor,docs --domain=xml-feed-for-skroutz-for-woocommerce`.
 - Source strings in English (DCP-017 applied in #1, docs/decisions.md); the repo has only
   `languages/xml-feed-for-skroutz-for-woocommerce.pot`: the Greek comes from translate.wordpress.org
 - Minimum versions: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0 (the DC minimums, DCP-011)

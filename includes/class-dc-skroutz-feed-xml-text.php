@@ -35,4 +35,31 @@ class Dicha_Skroutz_Feed_Xml_Text {
 
 		return trim( $clean );
 	}
+
+	/**
+	 * Decodes the entities of a value once, as the feed writes it (term names are stored escaped).
+	 *
+	 * The description is not decoded again: the data helper already decoded it.
+	 *
+	 * @param string $node_name The node the value goes into.
+	 * @param string $value     The cleaned value.
+	 */
+	public static function decode( string $node_name, string $value ): string {
+
+		if ( 'description' === $node_name ) {
+			return $value;
+		}
+
+		return html_entity_decode( $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
+	}
+
+	/**
+	 * The text of a value as the feed writes it: cleaned, then decoded.
+	 *
+	 * @param string $node_name The node the value goes into.
+	 * @param mixed  $value     The raw value; null gives an empty string.
+	 */
+	public static function as_written( string $node_name, $value ): string {
+		return self::decode( $node_name, self::clean( $value ) );
+	}
 }

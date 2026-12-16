@@ -179,7 +179,7 @@ class Dicha_Skroutz_Feed_Monitor {
 
 		if ( null === Dicha_Skroutz_Feed_Last_Run::time() ) return;
 
-		$generation_error = Dicha_Skroutz_Feed_Last_Run::is_stale( current_time( 'timestamp', true ) );
+		$generation_error = Dicha_Skroutz_Feed_Last_Run::is_stale( time() );
 
 		$this->maybe_send_alert_about_xml_generation( $generation_error );
 	}
@@ -197,7 +197,7 @@ class Dicha_Skroutz_Feed_Monitor {
 	private function maybe_send_alert_about_xml_generation( bool $generation_error ): void {
 
 		$should_alert          = false;
-		$current_alert_time    = current_time( 'timestamp', true );
+		$current_alert_time    = time();
 		$last_alert_time       = get_option( 'dicha_skroutz_feed_last_alert_time' );
 		$last_run_display_time = self::get_last_run_display_time();
 

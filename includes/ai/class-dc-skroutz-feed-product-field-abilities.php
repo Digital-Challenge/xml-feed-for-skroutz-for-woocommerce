@@ -76,7 +76,8 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 				'readonly'      => false,
 				'destructive'   => false,
 				'label'         => 'Mark products outlet and set their Expiration Date',
-				'description'   => 'Marks products outlet and sets their Expiration Date, in the plugin\'s fields on the product page (Export Feeds), up to 50 items per call. Two steps: without preview_token a preview to show the person; then exactly the same input with the preview_token, only after the person explicitly said yes. outlet: "yes", "no" (a product: not outlet; a variation: not outlet even when its product is), "same" (variations only: as the product); expiration_date: YYYY-MM-DD or "clear", on simple and variable products only (variations take the parent\'s). "" or left out: no change. The feed reads these fields only when the source of Outlet or Expiration Date is "plugin_field" (list-settings); the preview says when it is not. For many products prefer a product tag (update-setting outlet).',
+				'description'   => 'Marks products outlet and sets their Expiration Date, in the plugin\'s fields on the product page (Export Feeds), up to 50 items per call. Two steps: without preview_token a preview to show the person; then exactly the same input with the preview_token, only after the person explicitly said yes. outlet: "yes", "no" (a product: not outlet; a variation: not outlet even when its product is), "same" (variations only: as the product); expiration_date: YYYY-MM-DD or "clear", on simple and variable products only (variations take the parent\'s). "" or left out: no change. The feed reads these fields only when the source of Outlet or Expiration Date is "plugin_field" (list-settings); the preview says when it is not. For many products prefer a product tag (update-setting outlet). The change is not kept in the change log (list-setting-changes does not show it): to undo it, call this ability again with the previous values of the preview.',
+				'applied_message' => 'Applied. Product field changes are not kept in the change log.',
 				'input_schema'  => [
 					'type'                 => 'object',
 					'properties'           => [
@@ -178,7 +179,7 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 					'lines'   => $lines,
 					'count'   => count( $lines ),
 					'notices' => $this->notices( $lines ),
-					'effect'  => 'The next feed generation writes these values.',
+					'effect'  => 'The next feed generation writes these values. The change is not kept in the change log.',
 				],
 			];
 		}

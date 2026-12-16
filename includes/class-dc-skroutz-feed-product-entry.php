@@ -178,7 +178,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			}
 
 			if ( 'additional_imageurl' === $key && is_array( $value ) ) {
-				$images = array_values( array_filter( array_map( [ __CLASS__, 'clean' ], $value ), fn( $image ) => '' !== $image ) );
+				$images = array_values( array_filter( array_map( fn( $image ) => self::clean( $image, 'additional_imageurl' ), $value ), fn( $image ) => '' !== $image ) );
 
 				if ( [] !== $images ) {
 					$out[ $key ] = $images;
@@ -190,6 +190,22 @@ class Dicha_Skroutz_Feed_Product_Entry {
 					array_values( $value )
 				);
 			}
+			elseif ( 'specifications' === $key && is_array( $value ) ) {
+				$formatted = [];
+
+				foreach ( $value as $name => $spec ) {
+					$spec_name  = self::clean( $name );
+					$spec_value = self::clean( $spec );
+
+					if ( '' !== $spec_name && '' !== $spec_value ) {
+						$formatted[ $spec_name ] = $spec_value;
+					}
+				}
+
+				if ( [] !== $formatted ) {
+					$out[ $key ] = $formatted;
+				}
+			}
 			elseif ( is_array( $value ) ) {
 				$formatted = self::format_node( $value );
 
@@ -198,7 +214,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 				}
 			}
 			else {
-				$text = self::clean( $value );
+				$text = self::clean( $value, (string) $key );
 
 				if ( '' === $text ) {
 					continue;
@@ -219,19 +235,20 @@ class Dicha_Skroutz_Feed_Product_Entry {
 
 
 	/**
-	 * Cleans one value: string, control characters to spaces, trimmed.
+	 * The text of one value as the feed writes it: string, control characters to spaces, trimmed, entities decoded.
 	 *
-	 * @param mixed $value The value.
+	 * @param mixed       $value     The value.
+	 * @param string|null $node_name The node key of the value, or null for a name or value that is only cleaned.
 	 *
 	 * @return string
 	 */
-	private static function clean( $value ): string {
+	private static function clean( $value, ?string $node_name = null ): string {
 
 		if ( null === $value || is_array( $value ) || $value instanceof WP_Error ) {
 			return '';
 		}
 
-		return Dicha_Skroutz_Feed_Xml_Text::clean( $value );
+		return null === $node_name ? Dicha_Skroutz_Feed_Xml_Text::clean( $value ) : Dicha_Skroutz_Feed_Xml_Text::as_written( $node_name, $value );
 	}
 
 

@@ -84,6 +84,7 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-paths.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-file-name.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-folder.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-file-writer.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-file-status.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-last-run.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-feed-codes.php';
@@ -98,6 +99,7 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-optional-fields-status.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-entry-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-xml-text.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-feed-context.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-shortcode-text.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-specifications.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-rules-file.php';

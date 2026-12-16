@@ -38,6 +38,9 @@ class MissingDataAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 	protected function set_up(): void {
 		parent::set_up();
+		Functions\when( 'rest_sanitize_boolean' )->alias(
+			fn( $value ) => is_string( $value ) && in_array( strtolower( $value ), [ 'false', '0', '' ], true ) ? false : (bool) $value
+		);
 
 		$this->registered = [];
 
@@ -142,5 +145,31 @@ class MissingDataAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 			'include_image_size' => true,
 		];
 		$this->assertSame( [ 'done' => false ], ( new Dicha_Skroutz_Feed_Missing_Data_Abilities( $scanner ) )->find( $input ) );
+	}
+
+	/**
+	 * Kind: regression. The strings "false", "0" and "" are false, "true" is true (rest_sanitize_boolean).
+	 */
+	public function test_find_reads_boolean_strings_as_booleans(): void {
+		$scanner = Mockery::mock( Dicha_Skroutz_Feed_Missing_Data::class );
+		$scanner->shouldReceive( 'scan' )->once()->with( 0, 50, false, false )->andReturn( [] );
+		$scanner->shouldReceive( 'scan' )->once()->with( 0, 50, true, true )->andReturn( [ 'done' => true ] );
+		$abilities = new Dicha_Skroutz_Feed_Missing_Data_Abilities( $scanner );
+
+		$abilities->find(
+			[
+				'include_invalid'    => 'false',
+				'include_image_size' => '0',
+			]
+		);
+		$this->assertSame(
+			[ 'done' => true ],
+			$abilities->find(
+				[
+					'include_invalid'    => true,
+					'include_image_size' => 'true',
+				]
+			)
+		);
 	}
 }

@@ -351,6 +351,11 @@ class Dicha_Skroutz_Feed_Abilities {
 			return call_user_func( $definition['execute'], $input );
 		}
 
+		// A plugin with settings has the change log (DCP-019): without it, no write at all.
+		if ( self::has_settings() && ! class_exists( 'Dicha_Skroutz_Feed_Change_Log' ) ) {
+			return self::change_log_missing();
+		}
+
 		$token = isset( $input['preview_token'] ) && is_string( $input['preview_token'] ) ? $input['preview_token'] : '';
 		unset( $input['preview_token'] );
 
@@ -362,10 +367,19 @@ class Dicha_Skroutz_Feed_Abilities {
 			return self::error( 'dc_preview_invalid', 'The preview_token is not valid (used, expired, of another input or user, or the value changed since the preview). Ask for a new preview.', 409 );
 		}
 
-		$reason  = isset( $input['reason'] ) && is_string( $input['reason'] ) ? $input['reason'] : '';
-		$outcome = $apply
-			? Dicha_Skroutz_Feed_Change_Log::as_ability( $reason, fn() => call_user_func( $definition['execute'], $input, true ) )
-			: call_user_func( $definition['execute'], $input, false );
+		$reason = isset( $input['reason'] ) && is_string( $input['reason'] ) ? $input['reason'] : '';
+		$logged = class_exists( 'Dicha_Skroutz_Feed_Change_Log' );
+
+		if ( ! $apply ) {
+			$outcome = call_user_func( $definition['execute'], $input, false );
+		}
+		elseif ( class_exists( 'Dicha_Skroutz_Feed_Change_Log' ) ) {
+			$outcome = Dicha_Skroutz_Feed_Change_Log::as_ability( $reason, fn() => call_user_func( $definition['execute'], $input, true ) );
+		}
+		else {
+			// A plugin without settings has no change log (DCP-019 does not apply to it).
+			$outcome = call_user_func( $definition['execute'], $input, true );
+		}
 
 		if ( is_wp_error( $outcome ) ) {
 			return $outcome;
@@ -384,7 +398,7 @@ class Dicha_Skroutz_Feed_Abilities {
 		return [
 			'applied' => true,
 			'result'  => $outcome['result'] ?? [],
-			'message' => 'Applied and kept in the change log.',
+			'message' => $definition['applied_message'] ?? ( $logged ? 'Applied and kept in the change log.' : 'Applied.' ),
 		];
 	}
 
@@ -499,6 +513,17 @@ class Dicha_Skroutz_Feed_Abilities {
 	 */
 	private static function error( string $code, string $message, int $status ): WP_Error {
 		return new WP_Error( $code, $message, [ 'status' => $status ] );
+	}
+
+
+	/**
+	 * The refusal of a plugin that has settings but not its change log (DCP-019): an installation
+	 * error, so no setting is changed and no change is listed until a developer adds it.
+	 *
+	 * @return WP_Error
+	 */
+	private static function change_log_missing(): WP_Error {
+		return self::error( 'dc_change_log_missing', 'Skroutz/BestPrice XML has settings but not its change log, so the AI assistant can neither change anything nor list the changes. The plugin\'s developer adds the change log.', 500 );
 	}
 
 
@@ -814,9 +839,9 @@ class Dicha_Skroutz_Feed_Abilities {
 		$stored = get_option( $definition['option'], null );
 		$new    = null === $definition['key'] ? $input['value'] : array_merge( is_array( $stored ) ? $stored : [], [ $definition['key'] => $input['value'] ] );
 		$method = (string) $definition['sanitize'];
-		$form   = new Dicha_Skroutz_Feed_Settings();
+		$form   = class_exists( 'Dicha_Skroutz_Feed_Settings' ) ? new Dicha_Skroutz_Feed_Settings() : null;
 
-		if ( '' === $method || ! method_exists( $form, $method ) ) {
+		if ( null === $form || '' === $method || ! method_exists( $form, $method ) ) {
 			return self::error( 'dc_value_rejected', 'The plugin has no sanitizer for this setting.', 422 );
 		}
 
@@ -845,7 +870,7 @@ class Dicha_Skroutz_Feed_Abilities {
 		}
 
 		update_option( $definition['option'], $clean );
-		$latest = Dicha_Skroutz_Feed_Change_Log::entries( $id, 'ability', 1 );
+		$latest = class_exists( 'Dicha_Skroutz_Feed_Change_Log' ) ? Dicha_Skroutz_Feed_Change_Log::entries( $id, 'ability', 1 ) : [];
 
 		return [ 'result' => [ 'change_id' => (string) ( $latest['changes'][0]['id'] ?? '' ) ] ];
 	}
@@ -871,9 +896,13 @@ class Dicha_Skroutz_Feed_Abilities {
 	 *
 	 * @param array<string, mixed> $input setting, via, limit.
 	 *
-	 * @return array<string, mixed>
+	 * @return array<string, mixed>|WP_Error
 	 */
-	public function list_setting_changes( array $input ): array {
+	public function list_setting_changes( array $input ) {
+		if ( ! class_exists( 'Dicha_Skroutz_Feed_Change_Log' ) ) {
+			return self::change_log_missing();
+		}
+
 		return Dicha_Skroutz_Feed_Change_Log::entries(
 			isset( $input['setting'] ) && is_string( $input['setting'] ) ? $input['setting'] : '',
 			isset( $input['via'] ) && is_string( $input['via'] ) ? $input['via'] : '',

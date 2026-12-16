@@ -86,14 +86,18 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			}
 
 			if ( $root instanceof WC_Product ) {
-				$checks = $this->checks->product_checks( $root );
+				// The checks and the prices the feed shows (RightPress dynamic pricing reads the feed context).
+				list( $checks, $price, $available ) = Dicha_Skroutz_Feed_Feed_Context::run(
+					function () use ( $product, $root ) {
+						$list = $this->checks->product_checks( $root );
 
-				if ( $product instanceof WC_Product_Variation && $root instanceof WC_Product_Variable ) {
-					$checks = array_merge( $checks, $this->checks->variation_checks( $product, $root ) );
-				}
+						if ( $product instanceof WC_Product_Variation && $root instanceof WC_Product_Variable ) {
+							$list = array_merge( $list, $this->checks->variation_checks( $product, $root ) );
+						}
 
-				$price     = $this->checks->price( $product );
-				$available = $this->checks->availability( $product );
+						return [ $list, $this->checks->price( $product ), $this->checks->availability( $product ) ];
+					}
+				);
 			}
 		}
 

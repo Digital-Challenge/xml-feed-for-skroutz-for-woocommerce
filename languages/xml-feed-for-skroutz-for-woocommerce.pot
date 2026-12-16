@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-14T19:27:03+00:00\n"
+"POT-Creation-Date: 2026-12-16T11:17:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
@@ -39,48 +39,77 @@ msgstr ""
 msgid "https://www.dicha.gr/plugins"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-creator.php:628
+#: admin/class-dc-skroutz-feed-creator.php:620
 msgid "You are not allowed to generate the XML feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:65
+#: admin/class-dc-skroutz-feed-product-fields.php:102
 msgid "Export Feeds"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:96
-#: admin/class-dc-skroutz-feed-product-fields.php:224
+#: admin/class-dc-skroutz-feed-product-fields.php:133
+#: admin/class-dc-skroutz-feed-product-fields.php:221
 msgid "Skroutz Availability"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:99
-#: admin/class-dc-skroutz-feed-product-fields.php:226
+#: admin/class-dc-skroutz-feed-product-fields.php:136
+#: admin/class-dc-skroutz-feed-product-fields.php:223
 msgid "The availability to show in XML feed for Skroutz. If you select the \"Default availability\" option, the default availability from the plugin's settings will be used."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:130
-#: admin/class-dc-skroutz-feed-product-fields.php:248
+#: admin/class-dc-skroutz-feed-product-fields.php:167
+#: admin/class-dc-skroutz-feed-product-fields.php:245
 msgid "EAN/Barcode"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:133
+#: admin/class-dc-skroutz-feed-product-fields.php:170
 msgid "The product's official EAN code or Barcode. A unique EAN/Barcode is allocated to each separate retail product."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:148
-#: admin/class-dc-skroutz-feed-product-fields.php:237
+#: admin/class-dc-skroutz-feed-product-fields.php:185
+#: admin/class-dc-skroutz-feed-product-fields.php:234
 msgid "Skroutz Price"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:150
+#: admin/class-dc-skroutz-feed-product-fields.php:187
 msgid "This price will be the product price in the Skroutz feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:239
+#: admin/class-dc-skroutz-feed-product-fields.php:236
 msgid "This price will be the variation price in the Skroutz feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:251
+#: admin/class-dc-skroutz-feed-product-fields.php:248
 msgid "The variation's official EAN code or Barcode. A unique EAN/Barcode is allocated to each separate retail product."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:474
+#: admin/class-dc-skroutz-feed-product-fields.php:510
+msgid "Skroutz outlet"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:475
+msgid "This product is sold as outlet."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:484
+msgid "Expiration date"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:488
+msgid "The product's expiry date, sent to Skroutz."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:512
+msgid "Same as parent"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:513
+msgid "Yes"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:514
+msgid "No"
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-product-list.php:23
@@ -207,96 +236,90 @@ msgstr ""
 msgid "Choose which product information appears on the XML feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:86
-#: admin/class-dc-skroutz-feed-settings-fields.php:121
-#: admin/class-dc-skroutz-feed-settings-fields.php:147
-#: admin/class-dc-skroutz-feed-settings-fields.php:242
-msgid "Available product attributes:"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-settings-fields.php:94
+#: admin/class-dc-skroutz-feed-settings-fields.php:65
 msgid "Other brand taxonomies:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:104
+#: admin/class-dc-skroutz-feed-settings-fields.php:68
 msgid "Select the manufacturer source. A product attribute or data from a compatible plugin."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:130
+#: admin/class-dc-skroutz-feed-settings-fields.php:82
 msgid "Select all color-related attributes."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:156
+#: admin/class-dc-skroutz-feed-settings-fields.php:96
 msgid "Select only the size attributes that will create size variations, <u><strong>not</strong></u> all sizes. This depends on Skroutz <a href=\"https://partnersupport.skroutz.gr/hc/en-us/sections/34841019047057-Technical-Specifications-by-Category\" target=\"_blank\">Technical Specifications by Category</a>."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:171
+#: admin/class-dc-skroutz-feed-settings-fields.php:111
 msgid "Show \"One Size\" for products that are missing size information."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:194
+#: admin/class-dc-skroutz-feed-settings-fields.php:134
 msgid "Used for products without their own availability. Not sure? See <a href=\"https://developer.skroutz.gr/el/feedspec/#availability\" target=\"_blank\">Skroutz instructions</a>."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:209
+#: admin/class-dc-skroutz-feed-settings-fields.php:149
 msgid "Include products on backorder in the feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:251
+#: admin/class-dc-skroutz-feed-settings-fields.php:160
 msgid "Other taxonomies:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:261
+#: admin/class-dc-skroutz-feed-settings-fields.php:163
 msgid "Their values are added to the product name in the feed, unless the name already contains them."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:278
+#: admin/class-dc-skroutz-feed-settings-fields.php:180
 msgid "Short description"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:284
+#: admin/class-dc-skroutz-feed-settings-fields.php:186
 msgid "Description"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:301
+#: admin/class-dc-skroutz-feed-settings-fields.php:203
 msgid "Raises the prices in the feed by this percentage."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:303
+#: admin/class-dc-skroutz-feed-settings-fields.php:205
 msgid "Note: Products with their own Skroutz Price are not affected."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:319
+#: admin/class-dc-skroutz-feed-settings-fields.php:221
 msgid "Adds an EAN/Barcode field to each product, under the SKU."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:321
+#: admin/class-dc-skroutz-feed-settings-fields.php:223
 msgid "We suggest leaving this off and using WooCommerce's own \"GTIN, UPC, EAN, or ISBN\" field instead."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:341
-#: admin/class-dc-skroutz-feed-settings-fields.php:381
-msgid "Include/Exclude mode"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-settings-fields.php:343
-#: admin/class-dc-skroutz-feed-settings-fields.php:383
-msgid "Exclude"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-settings-fields.php:346
-#: admin/class-dc-skroutz-feed-settings-fields.php:386
-msgid "Include"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-settings-fields.php:360
-#: admin/class-dc-skroutz-feed-settings-fields.php:400
+#: admin/class-dc-skroutz-feed-settings-fields.php:238
+#: admin/class-dc-skroutz-feed-settings-fields.php:254
 msgid "Exclude: these products are left out."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:362
-#: admin/class-dc-skroutz-feed-settings-fields.php:402
+#: admin/class-dc-skroutz-feed-settings-fields.php:240
+#: admin/class-dc-skroutz-feed-settings-fields.php:256
 msgid "Include: only these products are included."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:315
+msgid "Available product attributes:"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:352
+msgid "Include/Exclude mode"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:354
+msgid "Exclude"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:357
+msgid "Include"
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-settings.php:131
@@ -589,77 +612,77 @@ msgstr ""
 msgid "Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it now?"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:390
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:420
 msgid "Changes by the AI assistant are allowed for 24 hours: \"Permanently\" needs the confirmation ticked."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:458
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:488
 msgid "Off"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:458
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:488
 msgid "No AI assistant can use the plugin."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:459
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:489
 msgid "Read only"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:459
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:489
 msgid "The assistant can read the status, the settings (never secret values), the last errors and the change log."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:460
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:490
 msgid "Read and change settings"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:460
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:490
 msgid "It can also change settings. Each change is shown to you first, needs your yes in the chat and is kept in the change log."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:477
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:507
 msgid "Changes allowed"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:479
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:509
 msgid "For 24 hours"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:480
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:510
 msgid "Permanently"
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:486
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:516
 msgid "For \"Permanently\": I understand that the assistant can change settings until someone turns this off."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:494
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:524
 msgid "Saving the form again with \"For 24 hours\" starts the 24 hours again. Credentials, the license key and this setting can never be changed by the assistant."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:497
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:527
 msgid "The assistant can only read in this plugin. Credentials, the license key and this setting can never be changed by it."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:517
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:547
 msgid "Now: off."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:520
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:523
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:550
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:553
 msgid "Now: read only."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:523
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:553
 msgid "Now: read only. The 24 hours of changes are over."
 msgstr ""
 
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:526
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:556
 msgid "Now: the assistant can change settings permanently, until someone turns this off."
 msgstr ""
 
 #. translators: %s: date and time the changes end, in the site's time zone.
-#: includes/ai/class-dc-skroutz-feed-agent-access.php:530
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:560
 #, php-format
 msgid "Now: the assistant can change settings until %s."
 msgstr ""
@@ -701,64 +724,35 @@ msgid "Default availability"
 msgstr ""
 
 #. translators: 1: site name, 2: date.
-#: includes/class-dc-skroutz-feed-monitor.php:324
+#: includes/class-dc-skroutz-feed-monitor.php:296
 #, php-format
 msgid "Alert about Skroutz XML generation at %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: last generation time.
-#: includes/class-dc-skroutz-feed-monitor.php:340
+#: includes/class-dc-skroutz-feed-monitor.php:312
 #, php-format
 msgid "Possible error in Skroutz XML generation process. Last time generated: %s"
 msgstr ""
 
 #. translators: %s: last generation time.
-#: includes/class-dc-skroutz-feed-monitor.php:344
+#: includes/class-dc-skroutz-feed-monitor.php:316
 #, php-format
 msgid "The Skroutz XML file generation was successful and is back on schedule. Last time generated: %s"
 msgstr ""
 
 #. translators: %s: the name of a WordPress filter.
-#: includes/class-dc-skroutz-feed-product-explainer.php:344
+#: includes/class-dc-skroutz-feed-product-explainer.php:339
 #, php-format
 msgid "The filter %s left it out."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-product-explainer.php:351
+#: includes/class-dc-skroutz-feed-product-explainer.php:346
 msgid "Check the code or the plugin that uses this filter."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-product-explainer.php:351
+#: includes/class-dc-skroutz-feed-product-explainer.php:346
 msgid "Change it on the page the link points to."
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:42
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:77
-msgid "Skroutz outlet"
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:43
-msgid "This product is sold as outlet."
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:52
-msgid "Expiration date"
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:56
-msgid "The product's expiry date, sent to Skroutz."
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:79
-msgid "Same as parent"
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:80
-msgid "Yes"
-msgstr ""
-
-#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:81
-msgid "No"
 msgstr ""
 
 #: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:40
@@ -886,4 +880,33 @@ msgstr ""
 
 #: includes/fields/class-dc-skroutz-feed-optional-fields.php:124
 msgid "Expiration Date"
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:93
+#: includes/shared/class-dc-ai-assistant.php:163
+msgid "AI assistant (MCP)"
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:94
+msgid "AI assistant"
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:157
+msgid "You do not have permission to access this page."
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:165
+msgid "What an AI assistant (for example the Digital Challenge support assistant over MCP) may do in each Digital Challenge plugin. Each plugin has its own setting and its own Save button. Every change of a plugin setting is kept in that plugin's change log."
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:169
+msgid "No Digital Challenge plugin with AI abilities is active."
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:178
+msgid "Access"
+msgstr ""
+
+#: includes/shared/class-dc-ai-assistant.php:183
+msgid "Save"
 msgstr ""

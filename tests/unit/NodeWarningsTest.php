@@ -164,6 +164,14 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The length is measured on the text the feed writes: 200 times &amp; is 200 characters.
+	 */
+	public function test_length_is_measured_on_the_decoded_text(): void {
+		$this->assertSame( [], $this->rules( $this->node( [ 'name' => str_repeat( '&amp;', 300 ) ] ) ) );
+		$this->assertSame( [ 'name.max_length' ], $this->rules( $this->node( [ 'name' => str_repeat( '&amp;', 301 ) ] ) ) );
+	}
+
+	/**
 	 * Kind: logic. lengths count characters, and more than 15 unique images warn.
 	 */
 	public function test_length_in_characters_and_image_count(): void {

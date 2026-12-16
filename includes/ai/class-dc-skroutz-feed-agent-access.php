@@ -165,7 +165,8 @@ class Dicha_Skroutz_Feed_Agent_Access {
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			wp_cache_delete( $option, 'options' );
 
-			// An option saved before the install routine created it may be autoloaded.
+			// An option saved before the install routine created it may be autoloaded (until
+			// keep_out_of_autoload() fixes it, and always on WordPress before 6.4).
 			if ( array_key_exists( $option, wp_load_alloptions() ) ) {
 				wp_cache_delete( 'alloptions', 'options' );
 			}
@@ -249,6 +250,35 @@ class Dicha_Skroutz_Feed_Agent_Access {
 				'default'           => 'off',
 			]
 		);
+
+		self::keep_out_of_autoload();
+	}
+
+
+	/**
+	 * The level is stored with autoload off, as the install routine creates it. A plugin updated in
+	 * place never runs that routine, and options.php would then create the option on the first save
+	 * of the form with WordPress's default, autoloaded. So: before options.php saves this group,
+	 * create the missing option with off and autoload off; and an autoloaded one, saved by a copy of
+	 * this class older than dc-dev-team 1.4.0, is taken out of autoload once (WordPress 6.4+; on
+	 * older versions stored() still reads it right). Costs nothing on other requests: the list of
+	 * autoloaded options is already in memory.
+	 */
+	private static function keep_out_of_autoload(): void {
+		if ( array_key_exists( self::OPTION_LEVEL, wp_load_alloptions() ) ) {
+			if ( function_exists( 'wp_set_option_autoload' ) ) {
+				wp_set_option_autoload( self::OPTION_LEVEL, false );
+			}
+
+			return;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- only decides whether to create the option with off; options.php checks the nonce before it saves anything.
+		$group = isset( $_POST['option_page'] ) && is_scalar( $_POST['option_page'] ) ? sanitize_key( wp_unslash( $_POST['option_page'] ) ) : '';
+
+		if ( self::OPTION_GROUP === $group && null === get_option( self::OPTION_LEVEL, null ) ) {
+			add_option( self::OPTION_LEVEL, 'off', '', false );
+		}
 	}
 
 

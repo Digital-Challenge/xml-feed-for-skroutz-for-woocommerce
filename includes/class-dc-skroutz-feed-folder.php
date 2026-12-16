@@ -158,7 +158,7 @@ class Dicha_Skroutz_Feed_Folder {
 		$kept = [];
 
 		foreach ( array_unique( $bases ) as $name ) {
-			if ( is_file( $folder . $name . '.xml' ) ) {
+				if ( is_file( $folder . $name . '.xml' ) || is_file( $folder . $name . '.xml.zip' ) ) {
 				$kept[] = $name;
 			}
 		}
@@ -331,6 +331,12 @@ class Dicha_Skroutz_Feed_Folder {
 
 			if ( ( time() - (int) filemtime( $file ) ) > Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER ) {
 				wp_delete_file( $file );
+
+				// a FTP or SSH filesystem owns the file: the PHP user cannot delete it
+				if ( file_exists( $file ) && is_object( $GLOBALS['wp_filesystem'] ?? null ) && 'direct' !== $GLOBALS['wp_filesystem']->method ) {
+					$GLOBALS['wp_filesystem']->delete( $file, false, 'f' );
+				}
+
 				++$deleted;
 			}
 		}

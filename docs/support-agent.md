@@ -38,9 +38,10 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - Έλεγχος: Log level "Basic logging" ή "Full logging", νέα δημιουργία, και στο log η γραμμή `XML file generation failed. Errors: ...` (source: με Basic logging `xml-feed-for-skroutz-for-woocommerce`, ένα αρχείο ανά ημέρα· με Full logging `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, ένα αρχείο ανά δημιουργία) με ένα από:
   - `Could not create folder <path> inside /uploads/`
   - `Could not create the file: <path>`
-  - `Could not create the file: <path>.zip`
+  - `Could not create the file: <path>.zip` (το τυχαίο κομμάτι του ιδιωτικού ονόματος φαίνεται ως `[hidden]`, π.χ. `skroutz-[hidden].xml`: ούτε το log ούτε τα στατιστικά ούτε το `get-last-errors` το δείχνουν)
   - `The feed is not valid XML, the previous file is kept` (βλ. το σύμπτωμα "Το feed δεν ανανεώθηκε και το log λέει ότι δεν είναι έγκυρο XML")
 - Λύση: δικαιώματα φακέλου uploads, ελεύθερος χώρος, memory limit (ελάχιστο 256MB, προτείνεται 512MB+). Το αρχείο γράφεται πρώτα σε προσωρινό αρχείο και μετονομάζεται, οπότε το προηγούμενο feed μένει άθικτο όταν αποτύχει.
+- Hosting όπου το WordPress γράφει αρχεία με FTP (ζητά στοιχεία FTP για ενημερώσεις): η μετονομασία του PHP μπορεί να μην πετυχαίνει. Το πρόσθετο δοκιμάζει τότε και τη μέθοδο αρχείων του WordPress (`FS_METHOD`, με τα στοιχεία που έχει ήδη το site) και το feed ανανεώνεται κανονικά. Αν και τα δύο αποτύχουν, η δημιουργία αποτυγχάνει με `Could not create the file: ...` και το προηγούμενο feed μένει. Όρια: αν η PHP δεν μπορεί να γράψει στον φάκελο, δεν δημιουργείται το zip ούτε το αντίγραφο του παλιού URL (το τελευταίο αναφέρει δικό του σφάλμα, `Could not update the old feed file`). Σε FTP ο server μπορεί να αρνηθεί να αντικαταστήσει υπάρχον αρχείο (δεν έχει επαληθευτεί ανά server): το feed μένει στην προηγούμενη έκδοση, ζήτα από το hosting άλλη μέθοδο ή κλιμάκωσε σε developer. Σε SSH2 το παλιό αρχείο σβήνεται λίγο πριν τη μετονομασία.
 - Κλιμάκωση: αν δεν βρίσκεται αιτία στα logs, developer.
 
 ### Το feed δεν ανανεώθηκε και το log λέει "The feed is not valid XML, the previous file is kept"
@@ -163,7 +164,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ### Το όνομα κατηγορίας, χρώματος ή μεγέθους έχει `&amp;` στο feed (spec 018, R35)
 
-- Παλιό bug, διορθωμένο: τα ονόματα κατηγοριών, ομάδων χρώματος και τιμών attributes με `&` έφταναν στο Skroutz ως `&amp;` μέσα σε CDATA. Τώρα αποκωδικοποιούνται μία φορά (`Dicha_Skroutz_Feed_Creator::decode_for_cdata()`) και φτάνουν ως `&`. Η περιγραφή δεν αποκωδικοποιείται δεύτερη φορά.
+- Παλιό bug, διορθωμένο: τα ονόματα κατηγοριών, ομάδων χρώματος και τιμών attributes με `&` έφταναν στο Skroutz ως `&amp;` μέσα σε CDATA. Τώρα αποκωδικοποιούνται μία φορά και φτάνουν ως `&`. Η περιγραφή δεν αποκωδικοποιείται δεύτερη φορά. Το ίδιο δείχνουν πλέον και τα `preview-product-entry`, `explain-product` και οι προειδοποιήσεις τους (βλ. "Τιμές όπως τις γράφει το feed").
 - Λύση: **Update XML feed** (το παλιό αρχείο δεν διορθώνεται μόνο του).
 
 ### Απλό προϊόν με πολλά μεγέθη: στο feed μπαίνει ένα
@@ -256,7 +257,7 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 
 0. Ιδιωτικό, χωρίς φίλτρο, χωρίς παλιά αρχεία και χωρίς έγκυρο τυχαίο κομμάτι: `The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL.` και κουμπί **Change the private URL** (ερώτηση: `Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it now?`). Αυτό ισχύει πριν από το 1.
 1. Ιδιωτικό, χωρίς φίλτρο, και το ιδιωτικό αρχείο δεν υπάρχει: `The file at this URL is created at the next generation (Update XML feed above).` Κανένα κουμπί. Ο πελάτης πατά **Update XML feed**. (Το "Remove the old URL" δεν επιτρέπεται όσο δεν υπάρχει το ιδιωτικό αρχείο: θα έμενε το feed χωρίς αρχείο.)
-2. Μένουν παλιά αρχεία: προειδοποίηση με τα παλιά URL και κουμπί **Remove the old URL**.
+2. Μένουν παλιά αρχεία: προειδοποίηση με τα παλιά URL και κουμπί **Remove the old URL**. "Παλιό αρχείο" είναι το `<όνομα>.xml` ή το `<όνομα>.xml.zip`: ένα ξεχασμένο zip μόνο του (χωρίς το `.xml`) κρατά πλέον την προειδοποίηση και το κουμπί, το `get-status` δείχνει `feed_url` `attention`, και το **Change the private URL** περιμένει μέχρι να σβηστεί. Το κείμενο της προειδοποίησης μένει ίδιο και δείχνει το URL του `.xml`.
 3. Ιδιωτικό, τίποτα παλιό: `Only those you give this URL to can read the feed.` και κουμπί **Change the private URL**.
 4. Το όνομα το ορίζει φίλτρο: κείμενο για το φίλτρο, κανένα κουμπί.
 5. Αλλιώς: `Anyone who guesses this URL can read the feed. You can turn on a private URL below.`
@@ -354,7 +355,7 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 
 | Γραμμή (μέσα στη λίστα Errors) | Σημασία |
 |---|---|
-| `Could not create the file: <διαδρομή>` και `Could not create the file: <διαδρομή>.zip` | Δεν γράφτηκε το XML ή το zip στον φάκελο (δικαιώματα, γεμάτος δίσκος). Η διαδρομή είναι του ιδιωτικού ονόματος όταν είναι ενεργό. |
+| `Could not create the file: <διαδρομή>` και `Could not create the file: <διαδρομή>.zip` | Δεν γράφτηκε το XML ή το zip στον φάκελο (δικαιώματα, γεμάτος δίσκος, hosting με FTP όπου αποτυγχάνουν και οι δύο τρόποι εγγραφής). Όταν το ιδιωτικό όνομα είναι ενεργό, το τυχαίο κομμάτι φαίνεται ως `[hidden]` (π.χ. `.../dc-export-feeds/skroutz-[hidden].xml`): το πραγματικό όνομα δεν μπαίνει σε logs, στατιστικά ή απαντήσεις βοηθού. |
 | `Could not update the old feed file: <διαδρομή>.xml` (ή `.xml.zip`) | Δεν ανανεώθηκε το παλιό URL (`skroutz.xml`) από το νέο αρχείο. Η δημιουργία θεωρείται αποτυχημένη και το `last_run` δεν αλλάζει. Η διαδρομή είναι του παλιού ονόματος. |
 
 Το `get-last-errors` και το `get-generation-stats` δείχνουν αυτές τις διαδρομές με `[hidden]` στη θέση του τυχαίου κομματιού.
@@ -466,12 +467,12 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`. |
 | `read_changes` | Read and change settings | Και τα `update-setting` και `update-product-fields`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
-- Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
+- Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`). Όταν υπάρχουν πολλά πρόσθετα Digital Challenge, τη σελίδα την έχει το αντίγραφο του πρώτου που φορτώνει, και φαίνεται όπως πριν. Όταν τη σελίδα την έχει το αντίγραφο αυτού του πρόσθετου, τα κείμενά της είναι αγγλικά (π.χ. σε ελληνικό wp-admin) μέχρι να υπάρξει μετάφραση στο translate.wordpress.org, γιατί το αντίγραφο φέρει πλέον το text domain του πρόσθετου και όχι δικά του αρχεία μετάφρασης: δεν είναι σφάλμα.
 - Μετά τις 24 ώρες το επίπεδο γίνεται `read` μόνο του (ελέγχεται σε κάθε αίτημα, χωρίς scheduled job). Λείπων ή άκυρος χρόνος κλείνει τις αλλαγές. Το "Permanently" χωρίς τσεκαρισμένη επιβεβαίωση αποθηκεύεται ως 24 ώρες, με προειδοποίηση.
 - Ενημερωμένα sites δεν έχουν την option και διαβάζονται ως `off`. Νέες ενεργοποιήσεις του πρόσθετου τη δημιουργούν με `off`.
 - Οι abilities, το REST, το AJAX, το cron και το WP-CLI μπορούν μόνο να **κατεβάσουν** το επίπεδο. Προσπάθεια αύξησης εκτός της σελίδας αναιρείται και γράφεται προειδοποίηση στο WooCommerce → Status → Logs, source `xml-feed-for-skroutz-for-woocommerce` (ανεξάρτητα από το Log level). Δείγματα μηνυμάτων: `An AI assistant access level created outside the form was set back to off.` (`wp option add` με επίπεδο πάνω από `off`), `An AI assistant changes time created outside the form was removed.`, `A write of the AI assistant changes time was refused: only the form on Digital Challenge > AI assistant sets it.`
 - Το φίλτρο `dicha_skroutz_feed/agent_access/level` (developer) μπορεί μόνο να χαμηλώσει το επίπεδο.
-- Κάθε αλλαγή ρύθμισης, και των δύο options πρόσβασης, καταγράφεται στο change log και διαβάζεται με `list-setting-changes` (`via` = `ability` όταν την έκανε βοηθός, με το `reason`).
+- Κάθε αλλαγή ρύθμισης, και των δύο options πρόσβασης, καταγράφεται στο change log και διαβάζεται με `list-setting-changes` (`via` = `ability` όταν την έκανε βοηθός, με το `reason`). **Εξαίρεση:** οι αλλαγές του `update-product-fields` (Outlet, Expiration Date) δεν είναι ρυθμίσεις και **δεν** μπαίνουν στο change log· το `list-setting-changes` δεν τις δείχνει. Η απάντηση του `update-product-fields` το λέει (βλ. παρακάτω).
 - Όρια: 60 κλήσεις ανάγνωσης και 20 κλήσεις εγγραφής το λεπτό ανά χρήστη (σφάλμα `dc_rate_limited`). Τα preview tokens ισχύουν 10 λεπτά και χρησιμοποιούνται μία φορά.
 - Δικαίωμα κάθε ability: `manage_options` (το `Dicha_Skroutz_Feed_Settings::CAPABILITY`). Το επίπεδο ελέγχεται ξανά κατά την εκτέλεση. Σε WordPress 7.2+ κάθε ability δηλώνει και `required_capabilities` = `[ "manage_options" ]`: το WordPress το ελέγχει πριν από τον δικό μας έλεγχο και ένας χρήστης χωρίς `manage_options` (π.χ. shop manager) δεν βλέπει τις abilities στις λίστες (`wp_get_abilities( [ 'has_required_capabilities' => true ] )`, REST `GET wp-abilities/v1/abilities`, MCP discover). Σε 6.9 έως 7.1 δεν υπάρχει το πεδίο και ισχύει μόνο ο έλεγχος κατά την εκτέλεση (ίδιο αποτέλεσμα: άρνηση).
 
@@ -643,6 +644,8 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 
 Τα μηνύματα και τα `fix` των λόγων είναι αγγλικά, ελεύθερο κείμενο (δεν είναι σταθερά). Οι κωδικοί, το `feed_code`, το `where` και το `count` είναι σταθερά. Στην τιμή, το `changed_by_filter` true σημαίνει ότι φίλτρο ή πρόσθετο τιμολόγησης άλλαξε την τιμή που θα υπολογίζαμε (`computed` διαφορετικό από `feed_price`). Για variable προϊόν που ρωτήθηκε ως προϊόν, το `feed_price` είναι null και το `changed_by_filter` false (η τιμή είναι ανά παραλλαγή): δες την τιμή στην παραλλαγή.
 
+**Τιμές όπως τις γράφει το feed (spec 024).** Οι τιμές κειμένου στα `preview-product-entry` (οι κόμβοι του entry), `explain-product` και στις προειδοποιήσεις τους (`warnings`, με τα μήκη των `max_length`) βγαίνουν με τον ίδιο κανόνα που τις γράφει το αρχείο: καθαρίζονται από χαρακτήρες που το XML δεν επιτρέπει και τα entities (`&amp;`) αποκωδικοποιούνται μία φορά, εκτός από την περιγραφή. Ένα όνομα "Tom & Jerry" φαίνεται λοιπόν `Tom & Jerry`, όχι `Tom &amp; Jerry`. Το μήκος που μετρά ο κανόνας `max_length` είναι του αποκωδικοποιημένου κειμένου (π.χ. κατηγορία με `&amp;` μετρά ένα χαρακτήρα για το `&`). Τα `specifications` (ονόματα και τιμές) μόνο καθαρίζονται, όπως τα γράφει το feed. Η τιμή του `explain-product` υπολογίζεται με τους ίδιους κανόνες τιμολόγησης που βλέπει το feed, και για τους δυναμικούς κανόνες τιμών του RightPress (Dynamic Pricing & Discounts), όπως η δημιουργία του feed. Αν η απάντηση ακόμα διαφέρει από το αρχείο, το αρχείο είναι παλιό (`changed_since_last_generation`) ή υπάρχει φίλτρο του πελάτη: developer.
+
 **Σφάλματα της κλήσης** (δεν είναι λόγοι):
 
 | Code | HTTP | Πότε | Τι λέει η υποστήριξη |
@@ -687,16 +690,16 @@ Spec: `docs/specs/009-find-products-missing-data.md`. Ability `find-products-mis
 
 | | |
 |---|---|
-| Είσοδος | `after_id` (ακέραιος, τουλάχιστον 0, προεπιλογή 0), `limit` (1 έως 100, προεπιλογή 50), `include_invalid` (boolean, προεπιλογή false), `include_image_size` (boolean, προεπιλογή false). Τίποτα υποχρεωτικό, τίποτα άλλο δεν δέχεται (`ability_invalid_input`). |
+| Είσοδος | `after_id` (ακέραιος, τουλάχιστον 0, προεπιλογή 0), `limit` (1 έως 100, προεπιλογή 50), `include_invalid` (boolean, προεπιλογή false), `include_image_size` (boolean, προεπιλογή false). Τα δύο boolean διαβάζονται όπως τα διαβάζει το WordPress: το κείμενο `"false"`, το `"0"` και το κενό κείμενο είναι false, κάθε άλλο κείμενο (π.χ. `"true"`) είναι true. Σε WordPress πριν το 7.2 το `"false"` περνά τον έλεγχο της εισόδου ως έχει, γι' αυτό το πρόσθετο το καθαρίζει το ίδιο. Η απάντηση δείχνει στα `include_invalid` και `include_image_size` την τιμή που εφαρμόστηκε. Τίποτα υποχρεωτικό, τίποτα άλλο δεν δέχεται (`ability_invalid_input`). |
 | Έξοδος | `products` (ανά προϊόν με κενό: `product_id`, `name`, `type`, `edit_url`, `in_feed`, `problems`), `counts` (πάντα τα τέσσερα κλειδιά `ean`, `image`, `category`, `price`: πόσα προϊόντα της σελίδας έχουν κενό στο πεδίο), `scanned` (`products`, `in_feed_query`, `variations`, `too_large`, `unmatched`), `include_invalid`, `include_image_size`, `after_id`, `next_cursor`, `done`, `computed_at` (ISO 8601 UTC), `last_generation`. |
 | Σελιδοποίηση | Περνάς το `next_cursor` ως `after_id` μέχρι `done` true (`next_cursor` null). Τα προϊόντα διαβάζονται κατά αύξον id, κανένα δεν εμφανίζεται δύο φορές. |
 
-**`problems[]`** (ομάδες ανά προϊόν): `field` (`ean`, `image`, `category`, `price`), `code`, `section` (section του `get-skroutz-feed-rules`: `ean`, `image_link`, `category_name`, `price`), `rule` (rule id του spec 007, ή null), `feed_code` (`30`, `40`, `50` ή null), `in_feed`, `count`, `ids` (έως 10, entry ή id παραλλαγής ως strings), `value`.
+**`problems[]`** (ομάδες ανά προϊόν): `field` (`ean`, `image`, `category`, `price`), `code`, `section` (section του `get-skroutz-feed-rules`: `ean`, `image_link`, `category_name`, `price`), `rule` (rule id του spec 007, ή null), `feed_code` (`30`, `40`, `50` ή null), `in_feed`, `count`, `ids` (έως 10, entry ή id παραλλαγής ως strings), `value`: **πάντα κείμενο ή null** (null για `missing`, αλλιώς η τιμή ως κείμενο). Αν ένα προσφάτως ανεβασμένο πρόσθετο ή ένας agent δει αριθμό εδώ, είναι παλιά έκδοση: η απάντηση έσπαγε με `ability_invalid_output` όταν το `value` ήταν αριθμός (π.χ. μήκος EAN).
 
 | `code` | Πότε | Διακόπτης |
 |---|---|---|
 | `missing` | Κενό πεδίο στο entry (`rule` π.χ. `ean.required`, `in_feed` true), ή το entry λείπει από το feed επειδή δεν έχει τιμή (`feed_code` `30`), εικόνα (`40`) ή κατηγορία (`50`) (`in_feed` false), ή δημοσιευμένη παραλλαγή χωρίς τιμή (`in_feed` false, `rule` null). | Πάντα. |
-| `invalid` | Η τιμή σπάει αντικειμενικό κανόνα του Skroutz (π.χ. `ean.digits` για EAN με γράμματα). `value` η πρώτη τιμή (έως 100 χαρακτήρες). | Μόνο με `include_invalid` true. |
+| `invalid` | Η τιμή σπάει αντικειμενικό κανόνα του Skroutz (π.χ. `ean.digits` για EAN με γράμματα). `value` η πρώτη τιμή ως κείμενο (έως 100 χαρακτήρες). Για κανόνα `max_length` (π.χ. `ean.max_length`) το `value` είναι το μήκος σε χαρακτήρες ως κείμενο, π.χ. `"14"`. | Μόνο με `include_invalid` true. |
 | `image_too_small` | Η κύρια εικόνα έχει μεγάλη πλευρά κάτω από 1000 px (`image_link.min_size`). `value` `<πλάτος>x<ύψος>`. | Μόνο με `include_image_size` true. Το `include_invalid` δεν το ανοίγει. |
 
 Η εικόνα που λείπει αναφέρεται πάντα. Δεν υπάρχει φίλτρο πεδίων: κάθε κλήση ελέγχει και τα τέσσερα.
@@ -862,9 +865,9 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
   - `outlet`: `"yes"`· `"no"` (προϊόν: σβήνει το meta· παραλλαγή: αποθηκεύει `no`)· `"same"` (μόνο παραλλαγές: σβήνει το meta, "Same as parent")· `""` ή παραλειπόμενο: καμία αλλαγή.
   - `expiration_date`: `YYYY-MM-DD`, `"clear"` (σβήνει), `""` ή παραλειπόμενο: καμία αλλαγή. Μόνο simple και variable προϊόντα.
 - Όλα ή τίποτα: αν έστω ένα στοιχείο είναι άκυρο, `dicha_skroutz_feed_invalid_items` (400) με έναν λόγο ανά στοιχείο και τίποτα δεν αλλάζει. Αν κάθε τιμή είναι ήδη η αποθηκευμένη, `dicha_skroutz_feed_nothing_to_change` (422).
-- Preview: `{ "applied": false, "preview": { "lines": [ { product_id, parent_id, name, field, before, after, read_by_feed } ], "count", "notices", "effect": "The next feed generation writes these values." }, "preview_token", "expires_in": 600, "message" }`. `before`, `after` είναι οι τιμές του meta (`""` = απών). `parent_id` είναι ο γονέας για παραλλαγή, αλλιώς `null`.
+- Preview: `{ "applied": false, "preview": { "lines": [ { product_id, parent_id, name, field, before, after, read_by_feed } ], "count", "notices", "effect": "The next feed generation writes these values. The change is not kept in the change log." }, "preview_token", "expires_in": 600, "message" }`. `before`, `after` είναι οι τιμές του meta (`""` = απών). `parent_id` είναι ο γονέας για παραλλαγή, αλλιώς `null`.
 - **`read_by_feed`** είναι `true` μόνο όταν η πηγή του πεδίου είναι τώρα `plugin_field`. Όταν δεν είναι, το preview και το αποτέλεσμα έχουν ένα notice ανά πεδίο, π.χ. `Outlet uses the source Product tag, not the field on the product page: the value is stored, but the feed does not use it until the source of Outlet is Field on the product page (update-setting outlet).` Η εγγραφή γίνεται παρ' όλα αυτά. Ο agent το λέει στον άνθρωπο πριν πάρει το ναι, και ζητά αλλαγή της πηγής με `update-setting` (με δική του συγκατάθεση) αν χρειάζεται.
-- Apply: `{ "applied": true, "result": { "count", "notices" }, "message" }`. Η αλλαγή δεν καταγράφεται πουθενά: το πρόσθετο δεν κρατά ιστορικό αλλαγών των πεδίων προϊόντος. Για να αναιρεθεί, ξανακαλείται το `update-product-fields` με τις παλιές τιμές.
+- Apply: `{ "applied": true, "result": { "count", "notices" }, "message" }`. Το `message` είναι `Applied. Product field changes are not kept in the change log.` και η περιγραφή της ability το λέει: η αλλαγή **δεν** καταγράφεται πουθενά, το `list-setting-changes` δεν την δείχνει και το πρόσθετο δεν κρατά ιστορικό των πεδίων προϊόντος. Για να αναιρεθεί, ξανακαλείται το `update-product-fields` με τις προηγούμενες τιμές του preview (ο agent τις κρατά από το preview). Η ability δεν λέει πλέον ψευδώς "kept in the change log": αν το δεις σε απάντηση, το site έχει παλιά έκδοση.
 - Επαλήθευση: `php wp-cli post meta get <id> dicha_skroutz_feed_is_outlet`. Η ability δεν ξεκινά δημιουργία του feed: το αρχείο αλλάζει στην επόμενη δημιουργία.
 
 **Όρια:**
@@ -928,6 +931,7 @@ Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Sk
 - Δεν αλλάζει χωρίς ρητό ναι τα `outlet` και `expiration_date` (ρυθμίσεις): η πηγή `meta` με `meta_key` βγάζει περιεχόμενο προϊόντος στο δημόσιο feed.
 - Δεν ενεργοποιεί το `private_file_name` χωρίς ρητό ναι: πρώτα λέει στον πελάτη ότι μετά πρέπει να αλλάξει το feed URL σε Skroutz, BestPrice και κάθε marketplace. Δεν πατά (δεν μπορεί) **Remove the old URL** και **Change the private URL**, και δεν γράφει ούτε ζητά το τυχαίο κομμάτι του URL.
 - Δεν αλλάζει χωρίς ρητό ναι το `specifications`: το preview πρέπει να δείχνει τα ονόματα των χαρακτηριστικών (`list-setting-values`), γιατί ένα χαρακτηριστικό, και κρυφό, βγαίνει στο δημόσιο feed.
+- Δεν παρουσιάζει ποτέ μια αλλαγή του `update-product-fields` ως καταγεγραμμένη: δεν είναι στο change log. Λέει στον άνθρωπο ότι η αναίρεση γίνεται μόνο με νέα κλήση με τις προηγούμενες τιμές, και κρατά αυτές τις τιμές από το preview.
 - Δεν καλεί το `update-product-fields` με `preview_token` πριν ο άνθρωπος δει το preview (γραμμές, `read_by_feed`, notices) και πει ρητά ναι, και δεν ξαναχρησιμοποιεί token. Αν το `read_by_feed` είναι `false`, το λέει: η τιμή αποθηκεύεται αλλά το feed δεν τη διαβάζει.
 - Δεν χρησιμοποιεί το `update-product-fields` για εκατοντάδες προϊόντα (όριο 50 ανά κλήση): προτείνει ετικέτα και πηγή Product tag.
 - Με `explain-product` και `preview-product-entry` λέει μόνο τι βρήκε και πού διορθώνεται. Δεν υπόσχεται ότι το feed άλλαξε: το αρχείο αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.

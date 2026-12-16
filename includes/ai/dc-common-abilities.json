@@ -8,7 +8,8 @@
 		"dc_invalid_input": "400: the plugin refused the input: an unknown setting or area, or a time it cannot read. Input that does not match the schema is refused by WordPress itself before the ability runs (ability_invalid_input).",
 		"dc_not_changeable": "403: this setting can never be changed by an assistant (secret, license, credentials, the access level itself).",
 		"dc_preview_invalid": "409: the preview_token is used, expired, of another user or input, or the setting changed since the preview: ask for a new preview.",
-		"dc_value_rejected": "422: the plugin's sanitizer refused the value; the message says why."
+		"dc_value_rejected": "422: the plugin's sanitizer refused the value; the message says why.",
+		"dc_change_log_missing": "500: the plugin has settings but not its change log (an installation error): no write ability changes anything and list-setting-changes lists nothing until the plugin's developer adds it."
 	},
 	"abilities": {
 		"get-status": {

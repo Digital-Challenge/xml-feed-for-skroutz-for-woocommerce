@@ -127,57 +127,37 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 
 == Changelog ==
 
-= Unreleased =
-* Fix: The AI assistant's product explanation and preview read the Skroutz price the same way as the feed, so a Skroutz price field holding text (for example from an import) is reported as the feed treats it.
-* Dev: Remaining duplicated code removed: the product explainer, the preview and the missing-data scan prime the product the same way, one writer stores the last run, one helper writes the log lines of the AI abilities, and the feed code reads the meta key constants. Nothing changes in the feed, the settings page or the AI assistant answers.
-* Dev: One table holds the brand taxonomies (WooCommerce Brands, Perfect Brands, YITH Brands) for the settings page, the feed and the AI assistant, one list holds the attribute labels, and the settings fields share one renderer per field type. The feed and the settings page look and save the same. One change: the YITH brand is offered as a manufacturer or product-name attribute only while YITH Brands is active; a stored choice of it is ignored while the plugin is off, as the feed already did.
-* Dev: One class reads the time of the last feed generation and decides when the feed is stale, one table maps the feed error codes to the AI assistant reasons, and the lock helpers and feed file path have one place each. Nothing changes in the feed or the settings page. A stored last-run value that is not a positive time (the text written by version 1.0.x, or 0) now reads as "never generated" in the AI assistant answers and the stale-feed alert, instead of 1 Jan 1970.
-* Dev: `Dicha_Skroutz_Feed_Product_Entry::feed_code_reason()` and `Dicha_Skroutz_Feed_Missing_Data::FEED_CODES` are removed (internal; use `Dicha_Skroutz_Feed_Feed_Codes`).
-
 = 1.3.0 =
-*Release Date - 14 Dec 2026*
-* Dev: The product checks used by the AI assistant (feed explanation, missing data) now use the same options and attribute rules as the feed generation, so on sites that filter the availability meta key or the custom options, or use non-Latin size/colour slugs, the explanation matches the feed. The feed itself is unchanged.
-* Dev: One class (`Dicha_Skroutz_Feed_Product_Fields`) shows and saves the five Skroutz product fields; Quick Edit "Default availability" now removes the stored value, like the product screen and Bulk Edit.
-* Dev: For a variable product with several groups (colour and size), the group price is the lowest price of the group's own variations, so a `dicha_skroutz_feed_custom_price` callback that changes only the variable parent's price no longer affects those groups: change the variations' price too (the filter runs for each variation).
+*Release Date - 16 Dec 2026*
+* Security: The feed file name gets a random part so nobody can guess its URL: on new installs always, on existing shops after "Use a private feed URL" (the old URL keeps working until you remove it). The feed folder gets an index.php so servers do not list it.
+* Improvement: Password-protected products are no longer included in the feed.
 * Fix: Outlet is written only as "Y", never "N": at the top of a simple product, and inside each size variation that is outlet (its own setting, else the product's), with no outlet on the variable product itself.
-* Fix: Product descriptions in the feed are plain text as written in the shop: no backslash before an apostrophe, and "&" is no longer shown as "&amp;".
-* Fix: The free shipping limit is checked against the price of each product group in the feed (each colour group, and colour-only products as simple ones), using only the variations that stay in the feed, not the lowest price of the whole product.
-* Fix: Brand, colour and other names with "&" are written to the feed once, not as "&amp;amp;", and a bare "&" in a field no longer breaks the XML.
-* Fix: Category names, product titles and other fields written in CDATA with "&" (for example "Printers & Scanners") reach Skroutz as "&", not as "&amp;".
-* Fix: Shortcodes (for example WPBakery `[vc_row]`) are removed from the description in the feed and the text they wrap stays.
-* Fix: A product group by colour now shows the lowest price of its own sizes in the feed, not the lowest price of the whole product.
+* Fix: A product group by colour shows the lowest price of its own sizes in the feed, not the lowest price of the whole product, and the free shipping limit is checked against that price (colour-only products as simple ones), using only the variations that stay in the feed.
+* Fix: Category names, product titles, brands, colours and other names with "&" (for example "Printers & Scanners") reach Skroutz as "&", never as "&amp;" or "&amp;amp;"; a bare "&" or a character that XML does not allow no longer breaks the feed.
+* Fix: Product descriptions are plain text as written in the shop: no backslash before an apostrophe, no "&amp;", and shortcodes (for example WPBakery `[vc_row]`) are removed while the text they wrap stays.
+* Fix: A size given twice for the same variation (two size attributes with the same name) is written once.
 * Fix: The link of a product group for attributes with Greek slugs keeps the attribute as WooCommerce writes it, and no longer carries a size argument.
-* Feature: Basic logging writes all feed runs of a day into one WooCommerce log file; full logging keeps one file per run.
-* Feature: A "Copy URL" button next to the feed URL to submit to Skroutz and BestPrice.
-* Security: The feed file name gets a random part so nobody can guess its URL: on new installs always, on existing shops after "Use a private feed URL" (the old URL works until they remove it). The feed folder gets an index.php so servers do not list it.
-* Dev: A file name set with the filter `dicha_skroutz_feed_custom_xml_filename` gets no random part.
-* Performance: Building the feed uses less peak memory in the XML stage.
-* Fix: Characters that XML does not allow are removed from the feed instead of breaking it.
+* Fix: On hosts where WordPress writes files over FTP, the feed file is updated again instead of staying at its last version.
+* Fix: An old feed zip left at the old URL no longer hides "Remove the old URL".
 * Fix: "View XML" opens the latest feed, not a copy cached by the browser.
 * Feature: The feed can include Skroutz Specifications: the product attributes chosen in the settings, each with its name and values.
-* Feature: The feed can include Outlet and Expiration Date, from a custom field or a new field on the product page (Outlet also on each variation, and from a product tag); AI assistants can mark products outlet and set their dates.
+* Feature: The feed can include Outlet and Expiration Date, from a custom field or a new field on the product page (Outlet also on each variation, and from a product tag).
 * Feature: The feed can include Season, Size Fit, Author and Country of Origin, from a product attribute or a custom field; Country of Origin also from a fixed text.
-* Feature: AI assistants can read the names of the categories, tags and attributes used by the feed filters, find the id of one by name, and check a proposed list before it is saved.
-* Feature: The plugin keeps the duration, peak memory and product counts of the last 10 feed generations, and AI assistants can read them with averages and maximums.
-* Dev: New action `dicha_skroutz_feed/generation/finished` with the numbers of each finished generation.
-* Feature: AI assistants can list, page by page, the products of the feed that lack an EAN, image, category or price.
-* Feature: AI assistants see which values of a product break a Skroutz rule (EAN, MPN, lengths, links, images and more) and can read the Skroutz XML rules from the plugin.
-* Feature: AI assistants with Read only access can explain why a product or variation is or is not in the feed (with its price and availability), and show its XML entry without generating the feed.
-* Feature: AI assistants can read the feed status, errors, settings and their change log, and with your permission change the plugin's settings, one at a time after your yes. Off until you allow it in Digital Challenge → AI assistant.
-* Fix: Global Price Increase, Fixed Shipping Cost and Free Shipping over accept only non-negative numbers (a comma is read as the decimal point).
+* Feature: A "Copy URL" button next to the feed URL to submit to Skroutz and BestPrice.
+* Feature: Basic logging writes all feed runs of a day into one WooCommerce log file; full logging keeps one file per run.
 * Feature: Every change of the plugin's settings is recorded (who, when, from where), starting with this version.
-* Improvement: AI abilities declare the capability they need (WordPress 7.2+), and an assistant's preview of a settings change applies whatever order it sends its input in.
-* Improvement: The settings page saves through the WordPress Settings API and shows 'Settings saved.'
-* Dev: Internal refactor, nothing changes for the shop owner or the feed. The static helpers Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options(), get_default_feed_upload_folder_name(), get_feed_filename() and get_default_feed_filepath() moved to Dicha_Skroutz_Feed_Availability::get_options() and Dicha_Skroutz_Feed_Paths::* without wrappers. Filters and actions are unchanged.
-* Security: The "Update XML feed" button now checks the user's permission and a security token.
-* Improvement: Only one generation of the same feed runs at a time; the XML and zip files are replaced atomically, so marketplaces never download a half-written feed.
-* Improvement: Password-protected products are no longer included in the feed.
-* Improvement: Unknown availability values are no longer saved on products and variations.
+* Feature: AI assistants, off until you allow them in Digital Challenge → AI assistant, can read the feed status, errors, settings and their change log; explain why a product or variation is or is not in the feed, with its price and availability, and show its XML entry without generating the feed; list the products that lack an EAN, image, category or price and the values that break a Skroutz rule; read the Skroutz XML rules, the duration, memory and product counts of the last 10 generations, and the names of the categories, tags and attributes. With your permission, and after your yes to each change, they can change the plugin's settings and mark products outlet or set their Expiration Date.
+* Fix: The AI assistant's answers follow the feed: the same Skroutz price, options, attribute rules and dynamic prices (RightPress) as the feed, names with "&" as the feed writes them, and the list of products with missing data no longer fails on a value that is too long. Outlet and Expiration Date changes made by an assistant are not kept in the change log, and its answer now says so.
+* Improvement: Only one generation of the same feed runs at a time, and the XML and zip files are replaced atomically, so marketplaces never download a half-written feed.
+* Improvement: Unknown availability values are no longer saved on products and variations, and Quick Edit "Default availability" now removes the stored value, like the product screen and Bulk Edit.
+* Improvement: The settings page saves through the WordPress Settings API and shows "Settings saved.", and offers the YITH brand only while YITH WooCommerce Brands is active, as the feed already did.
+* Fix: Global Price Increase, Fixed Shipping Cost and Free Shipping over accept only non-negative numbers (a comma is read as the decimal point).
 * Fix: Uninstall also removes the category/tag include-exclude mode options.
-* Compatibility: Requires WordPress 6.0 and WooCommerce 6.5.0 or newer.
-* Compatibility: Checked with WordPress 7.2 and WooCommerce 11.3.
-* i18n: Translations are loaded on init; the "See all Digital Challenge plugins" link text is now in English.
-* Dev: Plugin constants renamed to the Digital Challenge names (`DICHA_SKROUTZ_FEED_PLUGIN_FILE`, `_PLUGIN_DIR`, `_PLUGIN_URL`); the old `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are removed: custom code that read them must use `DICHA_SKROUTZ_FEED_PLUGIN_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_URL`.
+* Security: The "Update XML feed" button checks the user's permission and a security token, and a feed file that cannot be written no longer puts the private file name in the logs.
+* Performance: Building the feed uses less peak memory in the XML stage.
+* Compatibility: Requires WordPress 6.0 and WooCommerce 6.5.0 or newer; checked with WordPress 7.2 and WooCommerce 11.3.
+* i18n: Translations are loaded on init, the "See all Digital Challenge plugins" link text is now in English, and the texts of Digital Challenge → AI assistant are part of this plugin's translations.
+* Developers: The constants `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are removed (use `DICHA_SKROUTZ_FEED_PLUGIN_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_URL`); `Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options()`, `get_default_feed_upload_folder_name()`, `get_feed_filename()` and `get_default_feed_filepath()` moved to `Dicha_Skroutz_Feed_Availability::get_options()` and `Dicha_Skroutz_Feed_Paths`, and `Dicha_Skroutz_Feed_Product_Entry::feed_code_reason()` and `Dicha_Skroutz_Feed_Missing_Data::FEED_CODES` to `Dicha_Skroutz_Feed_Feed_Codes`, all without wrappers; the filter `dicha_skroutz_feed_custom_node_data` now runs before the data check, so a callback that fills a missing value puts the product in the feed; in a variable product with colour and size groups each group's price is the lowest price of its own variations, so a `dicha_skroutz_feed_custom_price` callback that changes only the parent's price must change the variations' price too; a file name set with `dicha_skroutz_feed_custom_xml_filename` gets no random part; new action `dicha_skroutz_feed/generation/finished` with the numbers of each run; AI abilities declare their capability on WordPress 7.2+ and their previews no longer depend on the order of the input; a stored last-run value that is not a positive time (the 1.0.x text, or 0) reads as "never generated"; uninstall removes the AI assistant access on every site of a multisite network; the feed, the settings page and the AI abilities share one class each for product fields, product checks, last run, feed codes, brands, attributes and paths, with no change to the feed, the filters or the actions.
 
 = 1.2.4 =
 *Release Date - 22 Apr 2026*

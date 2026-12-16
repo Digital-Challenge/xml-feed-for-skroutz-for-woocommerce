@@ -685,4 +685,24 @@ class FeedFolderTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( [ 'skroutz-' . self::KEY . '.xml' ], $this->names() );
 		$this->assertSame( 'private bytes', $this->read( 'skroutz-' . self::KEY . '.xml' ) );
 	}
+
+	/**
+	 * Kind: regression. An old zip alone keeps the base, and removing it empties the list.
+	 */
+	public function test_an_old_zip_alone_is_kept_and_removed(): void {
+
+		$this->go_private();
+		$this->put( 'skroutz-' . self::KEY . '.xml' );
+		$this->put( 'skroutz.xml.zip' );
+
+		$this->assertSame( [ 'skroutz' ], Dicha_Skroutz_Feed_Folder::kept_old_files() );
+		$this->assertSame(
+			[
+				'removed' => [ 'skroutz.xml.zip' ],
+				'failed'  => [],
+			],
+			Dicha_Skroutz_Feed_Folder::remove_old_files()
+		);
+		$this->assertSame( [], Dicha_Skroutz_Feed_Folder::kept_old_files() );
+	}
 }

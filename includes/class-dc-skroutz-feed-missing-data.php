@@ -209,7 +209,7 @@ class Dicha_Skroutz_Feed_Missing_Data {
 				if ( null === $field || null === $code ) {
 					continue;
 				}
-				$hits[ $owner ][] = $this->hit( $field, $code, $hit['section'], $hit['rule'], null, true, (string) $hit['id'], 'missing' === $code ? null : $hit['value'] );
+				$hits[ $owner ][] = $this->hit( $field, $code, $hit['section'], $hit['rule'], null, true, (string) $hit['id'], 'missing' === $code ? null : (string) $hit['value'] );
 			}
 		}
 

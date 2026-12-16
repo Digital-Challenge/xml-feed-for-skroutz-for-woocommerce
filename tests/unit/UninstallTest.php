@@ -33,6 +33,7 @@ class UninstallTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 		Functions\when( 'wp_cache_delete' )->justReturn( true );
 		Functions\when( 'as_unschedule_all_actions' )->justReturn( null );
+		Functions\when( 'is_multisite' )->justReturn( false );
 
 		$GLOBALS['wpdb'] = new class() {
 			public $options = 'wp_options';

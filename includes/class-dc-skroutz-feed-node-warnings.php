@@ -175,12 +175,12 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 	 * @return array Hits { rule, section, field, id, value }.
 	 */
 	public function check_node( array $node, array $image_sizes = [], int $only_variation_id = 0 ): array {
-		$id   = $this->read( $node['id'] ?? null );
+		$id   = $this->read( $node['id'] ?? null, 'id' );
 		$hits = $this->check_fields( $node, self::node_fields(), '', $id, $image_sizes );
 
 		$unique = [];
 		foreach ( array_merge( [ $node['image'] ?? null ], $this->images( $node ) ) as $url ) {
-			$url = $this->read( $url );
+			$url = $this->read( $url, 'additional_imageurl' );
 			if ( '' !== $url ) {
 				$unique[ $url ] = true;
 			}
@@ -194,7 +194,7 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			if ( ! is_array( $item ) ) {
 				continue;
 			}
-			$item_id = $this->read( $item['variationid'] ?? null );
+			$item_id = $this->read( $item['variationid'] ?? null, 'variationid' );
 			if ( $only_variation_id > 0 && (int) $item_id !== $only_variation_id ) {
 				continue;
 			}
@@ -267,7 +267,7 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			$values = 'additional_imageurl' === $key ? $this->images( $data ) : [ $data[ $key ] ?? null ];
 
 			foreach ( $values as $raw ) {
-				$value = $this->read( $raw );
+				$value = $this->read( $raw, (string) $key );
 				if ( $config ) {
 					array_push( $hits, ...$this->check_value( $config, $field, $id, $value, $image_sizes ) );
 				}
@@ -291,8 +291,8 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			return $hits;
 		}
 		foreach ( $specs as $name => $raw ) {
-			$name  = $this->read( (string) $name );
-			$value = $this->read( $raw );
+			$name  = $this->read( (string) $name, null );
+			$value = $this->read( $raw, null );
 			if ( 1 === preg_match( '/<\/?[a-z][a-z0-9]*\b[^>]*>/i', $name . ' ' . $value ) ) {
 				$hits[] = $this->hit( 'specifications.html', 'specifications', 'specifications', $id, $name . ': ' . $value );
 			}
@@ -412,14 +412,15 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 	/**
 	 * Reads a value as the XML writes it.
 	 *
-	 * @param mixed $value Raw value.
+	 * @param mixed       $value     Raw value.
+	 * @param string|null $node_name The node key of the value; null for a specification name or value, which is only cleaned.
 	 */
-	private function read( $value ): string {
+	private function read( $value, ?string $node_name ): string {
 		if ( ! is_scalar( $value ) ) {
 			return '';
 		}
 
-		return Dicha_Skroutz_Feed_Xml_Text::clean( $value );
+		return null === $node_name ? Dicha_Skroutz_Feed_Xml_Text::clean( $value ) : Dicha_Skroutz_Feed_Xml_Text::as_written( $node_name, $value );
 	}
 
 	/**

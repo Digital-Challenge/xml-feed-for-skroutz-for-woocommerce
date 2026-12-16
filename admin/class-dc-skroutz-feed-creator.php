@@ -69,6 +69,12 @@ class Dicha_Skroutz_Feed_Creator {
 	private array $xml_creation_errors = [];
 
 	/**
+	 * The number of nodes handed to the XML build, null until then.
+	 * @var int|null
+	 */
+	private ?int $nodes_count = null;
+
+	/**
 	 * Script execution start time.
 	 *
 	 * @var float
@@ -256,6 +262,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function run_generation(): bool {
 
+		$this->reset_run_state();
 		$this->start_full_time = microtime( true );
 		$this->start_memory       = memory_get_usage( true );
 		$this->peak_memory_before = memory_get_peak_usage( true );
@@ -269,19 +276,13 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// echo '<pre>'; print_r( $this->options ); echo '</pre>';
 
-		// Add compatibility with RightPress - Pricepep - WooCommerce Dynamic Pricing, Discounts & Fees
-		add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-
-		// Build product data for export
-		$this->build_product_export_data();
-
-		// Add compatibility with RightPress - Pricepep - WooCommerce Dynamic Pricing, Discounts & Fees
-		remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+		// Build product data for export, in the feed context (compatibility with RightPress dynamic pricing)
+		Dicha_Skroutz_Feed_Feed_Context::run( fn() => $this->build_product_export_data() );
 
 		$this->heartbeat();
 
 		if ( $this->lock_lost ) {
-			$this->generation_finished( 'lock_lost' );
+			$this->end_lost_run();
 			return false;
 		}
 
@@ -295,6 +296,44 @@ class Dicha_Skroutz_Feed_Creator {
 		$this->generation_finished( empty( $this->xml_creation_errors ) ? 'success' : 'failed' );
 
 		return empty( $this->xml_creation_errors );
+	}
+
+	/**
+	 * Empties the state of a previous run on the same object.
+	 *
+	 * @return void
+	 */
+	private function reset_run_state(): void {
+
+		$this->products_for_export  = [];
+		$this->products_with_errors = [];
+		$this->xml_creation_errors  = [];
+		$this->nodes_count          = null;
+	}
+
+	/**
+	 * Ends a run that lost its lock and frees its nodes.
+	 *
+	 * @return void
+	 */
+	private function end_lost_run(): void {
+
+		$this->generation_finished( 'lock_lost' );
+		$this->products_for_export = [];
+	}
+
+	/**
+	 * Hands over the nodes and empties the property, so the caller holds the only copy.
+	 *
+	 * @return array
+	 */
+	private function take_nodes(): array {
+
+		$nodes                     = $this->products_for_export;
+		$this->nodes_count         = count( $nodes );
+		$this->products_for_export = [];
+
+		return $nodes;
 	}
 
 	/**
@@ -315,7 +354,7 @@ class Dicha_Skroutz_Feed_Creator {
 			'memory_peak'        => memory_get_peak_usage( true ),
 			'memory_limit'       => (int) $this->memory_limit,
 			'products_queried'   => $this->products_queried,
-			'products_exported'  => count( $this->products_for_export ),
+			'products_exported'  => $this->nodes_count ?? count( $this->products_for_export ),
 			'products_skipped'   => count( $this->products_with_errors ),
 			'result'             => $result,
 			'errors'             => array_values( $this->xml_creation_errors ),
@@ -741,13 +780,11 @@ class Dicha_Skroutz_Feed_Creator {
 			sort( $found );
 
 			if ( [] !== $found ) {
-				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-				$this->build_product_export_data( $queried );
+				Dicha_Skroutz_Feed_Feed_Context::run( fn() => $this->build_product_export_data( $queried ) );
 			}
 		}
 		finally {
 			remove_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
-			remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
 		}
 
 		return [
@@ -1552,7 +1589,7 @@ class Dicha_Skroutz_Feed_Creator {
 		}
 		catch ( Exception $e ) {}
 
-		$xml_datas = $this->build_xml( $this->products_for_export, $created_at );
+		$xml_datas = $this->build_xml( $this->take_nodes(), $created_at );
 
 		// keep the previous feed when the new one is not valid XML
 		if ( null === $xml_datas ) {
@@ -1591,10 +1628,11 @@ class Dicha_Skroutz_Feed_Creator {
 		$tmp_xml_path = $filename_with_path . $tmp_suffix;
 		$tmp_zip_path = $filename_with_path . '.zip' . $tmp_suffix;
 
-		$file_creation_result = $wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a failure is reported through File_Writer::failure(), no warning with the random path reaches a log
+		$file_creation_result = @$wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
 
 		if ( ! $file_creation_result ) {
-			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path;
+			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path );
 			$this->remove_temp_files( [ $tmp_xml_path ] );
 			return;
 		}
@@ -1611,16 +1649,16 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
-		if ( ! rename( $tmp_xml_path, $filename_with_path ) ) {
-			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path;
+		$writer = new Dicha_Skroutz_Feed_File_Writer( $wp_filesystem );
+
+		if ( ! $writer->replace( $tmp_xml_path, $filename_with_path ) ) {
+			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path );
 			$this->remove_temp_files( [ $tmp_xml_path, $tmp_zip_path ] );
 			return;
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
-		if ( file_exists( $tmp_zip_path ) && ! rename( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
-			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path . '.zip';
+		if ( file_exists( $tmp_zip_path ) && ! $writer->replace( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
+			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path . '.zip' );
 			$this->remove_temp_files( [ $tmp_zip_path ] );
 			return;
 		}
@@ -1667,6 +1705,12 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$this->xmlProcess( [ 'products' => $nodes ], $xml_data );
 
+		// the nodes are in the XML object now: free them before the string and the DOM are made
+		unset( $nodes );
+		if ( function_exists( 'gc_mem_caches' ) ) {
+			gc_mem_caches();
+		}
+
 		$dom                     = new DOMDocument( '1.0' );
 		$dom->preserveWhiteSpace = false; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
 		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
@@ -1697,9 +1741,14 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function remove_temp_files( array $paths ): void {
 
+		global $wp_filesystem;
+
 		foreach ( $paths as $path ) {
-			if ( file_exists( $path ) ) {
-				wp_delete_file( $path );
+			wp_delete_file( $path );
+
+			// a FTP or SSH filesystem owns the file: the PHP user cannot delete it
+			if ( file_exists( $path ) && 'direct' !== $wp_filesystem->method ) {
+				$wp_filesystem->delete( $path, false, 'f' );
 			}
 		}
 	}
@@ -1748,13 +1797,13 @@ class Dicha_Skroutz_Feed_Creator {
 					// Exception: if additional images, then don't create sub-nodes, but add same-level nodes
 					if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, $this->sanitize_xml_text( $additional_img_url ) ) );
+							$xml_data->addChildCData( $node_name, Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, $this->sanitize_xml_text( $additional_img_url ) ) );
 						}
 					}
 					else {
 						foreach ( $value as $additional_img_url ) {
 							$child    = $xml_data->addChild( $node_name );
-							$child[0] = html_entity_decode( (string) $this->sanitize_xml_text( $additional_img_url ), ENT_QUOTES | ENT_XML1, 'UTF-8' );
+							$child[0] = Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
 						}
 					}
 				}
@@ -1771,35 +1820,15 @@ class Dicha_Skroutz_Feed_Creator {
 				if ( $value === '' ) continue;
 
 				if ( in_array( $node_name, $this->fields_in_cdata ) ) {
-					$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, (string) $value ) );
+					$xml_data->addChildCData( $node_name, Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, (string) $value ) );
 				}
 				else {
 					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped; entities WordPress stores (&amp;) are decoded first, so they are not escaped twice
 					$child    = $xml_data->addChild( $node_name );
-					$child[0] = $this->decode_for_cdata( $node_name, (string) $value );
+					$child[0] = Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, (string) $value );
 				}
 			}
 		}
-	}
-
-
-	/**
-	 * Decodes the entities of a value once, for the CDATA and the escaped-text branch alike (term names are stored escaped).
-	 *
-	 * The description is not decoded again: the data helper already decoded it.
-	 *
-	 * @param string $node_name The node the value goes into.
-	 * @param string $value     The value.
-	 *
-	 * @return string
-	 */
-	private function decode_for_cdata( string $node_name, string $value ): string {
-
-		if ( 'description' === $node_name ) {
-			return $value;
-		}
-
-		return html_entity_decode( $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
 	}
 
 

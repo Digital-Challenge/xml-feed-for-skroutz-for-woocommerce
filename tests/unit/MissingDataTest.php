@@ -348,4 +348,24 @@ class MissingDataTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'dicha_skroutz_feed_preview_unavailable', $result->get_error_code() );
 	}
+
+	/**
+	 * Kind: regression. Every value of a group is a string or null, so the output schema holds: a max_length hit gives its length as text.
+	 */
+	public function test_group_values_are_strings_or_null(): void {
+		$result = $this->problems( [ 1 => $this->node( [ 'ean' => '12345678901234' ] ) ], [], [], true );
+		$values = [];
+		foreach ( $result['by_product'][1] as $group ) {
+			$values[ $group['rule'] ] = $group['value'];
+		}
+
+		$this->assertSame( '14', $values['ean.max_length'] );
+
+		$missing = $this->problems( [ 1 => $this->node( [ 'ean' => '' ] ) ] );
+		foreach ( $missing['by_product'][1] as $group ) {
+			if ( 'missing' === $group['code'] ) {
+				$this->assertNull( $group['value'] );
+			}
+		}
+	}
 }

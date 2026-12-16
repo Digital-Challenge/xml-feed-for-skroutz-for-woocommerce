@@ -216,6 +216,28 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The entry shows the text the feed writes: entities decoded (not in the description), the
+	 * specifications only cleaned, as the creator and Specifications::write_xml() write them.
+	 */
+	public function test_format_node_decodes_entities_as_the_feed_writes_them(): void {
+
+		$node = Dicha_Skroutz_Feed_Product_Entry::format_node(
+			[
+				'id'                  => 776,
+				'name'                => 'Tom &amp; Jerry',
+				'description'         => 'A &amp; B',
+				'additional_imageurl' => [ 'https://shop.test/a.jpg?x=1&amp;y=2' ],
+				'specifications'      => [ 'Υλικό' => 'X &amp; Y' ],
+			]
+		);
+
+		$this->assertSame( 'Tom & Jerry', $node['name'] );
+		$this->assertSame( 'A &amp; B', $node['description'] );
+		$this->assertSame( [ 'https://shop.test/a.jpg?x=1&y=2' ], $node['additional_imageurl'] );
+		$this->assertSame( [ 'Υλικό' => 'X &amp; Y' ], $node['specifications'] );
+	}
+
+	/**
 	 * Kind: logic. The image list and the nested variations are treated the same way.
 	 */
 	public function test_format_node_cleans_image_list_and_nested_variations(): void {

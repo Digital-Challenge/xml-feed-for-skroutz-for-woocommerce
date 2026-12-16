@@ -78,7 +78,8 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 		?>
 		<p class="desc">
 			<?php esc_html_e( 'Select if the XML feed will be updated via WP Cron and how frequently.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			<br>
+		</p>
+		<p class="desc">
 			<strong><?php esc_html_e( 'Eshops with large catalogs should select "No WP Cron" and set up server cron jobs instead.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></strong>
 		</p>
 		<ol>
