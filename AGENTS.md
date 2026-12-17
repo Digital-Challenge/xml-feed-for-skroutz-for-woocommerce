@@ -46,6 +46,9 @@ Code and its spec flow.
   docs/decisions.md); wordpress.org SVN is updated by hand: its `trunk/` and
   `tags/<version>/` get exactly the files of the zip that `release.yml` builds (the `.distignore` list), nothing else
   (Theo, 2026-12-16).
+  The SVN `assets/` files (banners `banner-1544x500[-el].jpg`, `banner-772x250[-el].jpg`, icons
+  `icon-256x256.jpg`, `icon-128x128.jpg`) are kept in `.wordpress-org/`, left out of the zip by
+  `.distignore`; their HTML source stays local, not in git (Theo, 2026-12-17).
 - AI abilities `xml-feed-for-skroutz-for-woocommerce/*` (pattern DCP-020, spec 005): access level option
   `dicha_skroutz_feed_agent_access` (and `_until`) on the shared "AI assistant" page
   (`includes/shared/class-dc-ai-assistant.php`, filter `dc_register_ai_assistant`, copied from
