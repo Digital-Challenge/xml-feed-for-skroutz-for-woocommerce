@@ -186,3 +186,4 @@ desktop.ini
 # --- Plugin specific ---
 # Add root-level dev files of this plugin here, anchored with "/". Example: /build when build/
 # holds dev output only (in block plugins build/ is runtime and must ship).
+/.wordpress-org
